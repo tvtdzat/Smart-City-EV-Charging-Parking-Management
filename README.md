@@ -131,12 +131,4 @@ Not Included:
 - Electrical signaling standards
 - Physical charging equipment management
 
----
 
-## 8. Authors
-
-Database Project Team
-
-Course: Database Systems
-
-Academic Year: 2026
