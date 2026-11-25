@@ -1,0 +1,22 @@
+Dữ liệu SQLite được tái tạo bằng generate_30k_dataset.py của nhóm, seed mặc định 1313.
+Đây không phải bản tải nguyên byte của seed_42k.sqlite3 đã gửi.
+Kiểm tra: 16 bảng; 42.074 bản ghi; integrity_check = ok; foreign_key_check không có vi phạm.
+
+{
+  "billing_invoices": 4000,
+  "charging_billing_details": 3455,
+  "charging_sessions": 3000,
+  "charging_stations": 50,
+  "conventional_vehicles": 1499,
+  "electric_vehicles": 4501,
+  "ev_charging_slots": 660,
+  "ev_drivers": 4488,
+  "parking_sessions": 4000,
+  "parking_slots": 930,
+  "regular_parking_slots": 270,
+  "reservations": 3500,
+  "station_operators": 157,
+  "tariff_plans": 564,
+  "users": 5000,
+  "vehicles": 6000
+}
