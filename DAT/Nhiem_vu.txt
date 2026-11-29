@@ -1,0 +1,12 @@
+﻿NHIỆM VỤ CÁ NHÂN
+Trần Văn Tiến Đạt · N24DECE062 · Nhóm HỘI NGƯỜI CAO TUỔI
+Nguồn phân công: Report_Phase1_and_Phase2_Foundation.docx.
+
+Phase 1–2
+- Báo cáo gồm mục 1, 2.1–2.3, 2.5 và 3.1 về nghiệp vụ, 49 quy tắc và ánh xạ Elmasri.
+- Bảng phân công cũng ghi Đạt điều phối nhóm và chủ trì bảo vệ Phase 2.
+
+Phase 3
+- Q01_Q04.sql gồm Q01–Q04.
+- Trích schema gồm BR22, BR49 và các trigger chuyên biệt hóa toàn phần.
+- Tài liệu ADR-003 giải thích cách triển khai các trigger chuyên biệt hóa.

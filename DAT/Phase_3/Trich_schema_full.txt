@@ -1,0 +1,152 @@
+﻿--- BR22 · GiST chống trùng lịch trên cùng ô | schema_full.sql, dòng 197–201 ---
+    CONSTRAINT excl_reservations_no_overlap
+        EXCLUDE USING GIST (
+            slot_id WITH =,
+            tstzrange(scheduled_start, scheduled_end, '[)') WITH &&
+        ) WHERE (booking_status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN'))
+
+--- BR49 · Trigger chặn xe xăng sử dụng ô sạc | schema_full.sql, dòng 406–434 ---
+-- 10.1 Trigger: Prevent Conventional Vehicle from Reserving or Occupying EV Charging Slot (Anti-ICEing - BR49)
+CREATE OR REPLACE FUNCTION fn_prevent_ice_ev_slot()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_cat VARCHAR(20);
+    s_type VARCHAR(20);
+BEGIN
+    SELECT vehicle_category INTO v_cat FROM vehicles WHERE vehicle_id = NEW.vehicle_id;
+    SELECT slot_type INTO s_type FROM parking_slots WHERE slot_id = NEW.slot_id;
+
+    IF v_cat = 'CONVENTIONAL' AND s_type = 'EV_CHARGING' THEN
+        RAISE EXCEPTION 'BR49 Violation (Anti-ICEing): Conventional vehicle (%) cannot occupy or reserve EV charging slot (%).', NEW.vehicle_id, NEW.slot_id;
+    END IF;
+    
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_prevent_ice_reservations
+BEFORE INSERT OR UPDATE OF vehicle_id, slot_id
+ON reservations
+FOR EACH ROW
+EXECUTE FUNCTION fn_prevent_ice_ev_slot();
+
+CREATE TRIGGER trg_prevent_ice_parking_sessions
+BEFORE INSERT OR UPDATE OF vehicle_id, slot_id
+ON parking_sessions
+FOR EACH ROW
+EXECUTE FUNCTION fn_prevent_ice_ev_slot();
+
+--- ADR-003 · Trigger chuyên biệt hóa toàn phần | schema_full.sql, dòng 1087–1199 ---
+-- 10.10 HIGH 3 & ISSUE 1 (DISJOINT & TOTAL SPECIALIZATION - ADR-003): Commit-Time Deferrable Constraint Triggers across Parent & Children
+CREATE OR REPLACE FUNCTION fn_check_vehicle_total_specialization()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_id VARCHAR(20);
+    v_cat VARCHAR(20);
+    v_ev_count INTEGER;
+    v_cv_count INTEGER;
+BEGIN
+    v_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.vehicle_id ELSE NEW.vehicle_id END;
+    
+    -- If parent vehicle does not exist (e.g. parent deleted in this transaction), check succeeds
+    SELECT vehicle_category INTO v_cat FROM vehicles WHERE vehicle_id = v_id;
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+
+    SELECT COUNT(*) INTO v_ev_count FROM electric_vehicles WHERE vehicle_id = v_id;
+    SELECT COUNT(*) INTO v_cv_count FROM conventional_vehicles WHERE vehicle_id = v_id;
+
+    -- Enforce Disjointness (d)
+    IF v_ev_count > 0 AND v_cv_count > 0 THEN
+        RAISE EXCEPTION 'Disjoint Specialization Violation (BR08): Vehicle (%) cannot have both electric and conventional records simultaneously.', v_id;
+    END IF;
+
+    -- Enforce Total Specialization (total)
+    IF v_cat = 'ELECTRIC' THEN
+        IF v_ev_count <> 1 OR v_cv_count <> 0 THEN
+            RAISE EXCEPTION 'Total Specialization Violation (BR08): Vehicle (%) is categorized as ELECTRIC but must have exactly 1 electric_vehicles record and 0 conventional records (found ev=%, cv=%).', v_id, v_ev_count, v_cv_count;
+        END IF;
+    ELSIF v_cat = 'CONVENTIONAL' THEN
+        IF v_cv_count <> 1 OR v_ev_count <> 0 THEN
+            RAISE EXCEPTION 'Total Specialization Violation (BR08): Vehicle (%) is categorized as CONVENTIONAL but must have exactly 1 conventional_vehicles record and 0 electric records (found ev=%, cv=%).', v_id, v_ev_count, v_cv_count;
+        END IF;
+    END IF;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE CONSTRAINT TRIGGER trg_defer_check_vehicle_specialization
+AFTER INSERT OR UPDATE OF vehicle_category ON vehicles
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION fn_check_vehicle_total_specialization();
+
+CREATE CONSTRAINT TRIGGER trg_defer_check_ev_specialization
+AFTER INSERT OR UPDATE OR DELETE ON electric_vehicles
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION fn_check_vehicle_total_specialization();
+
+CREATE CONSTRAINT TRIGGER trg_defer_check_cv_specialization
+AFTER INSERT OR UPDATE OR DELETE ON conventional_vehicles
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION fn_check_vehicle_total_specialization();
+
+CREATE OR REPLACE FUNCTION fn_check_parking_slot_total_specialization()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_id VARCHAR(20);
+    v_type VARCHAR(20);
+    v_evs_count INTEGER;
+    v_rps_count INTEGER;
+BEGIN
+    v_id := CASE WHEN TG_OP = 'DELETE' THEN OLD.slot_id ELSE NEW.slot_id END;
+    
+    SELECT slot_type INTO v_type FROM parking_slots WHERE slot_id = v_id;
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+
+    SELECT COUNT(*) INTO v_evs_count FROM ev_charging_slots WHERE slot_id = v_id;
+    SELECT COUNT(*) INTO v_rps_count FROM regular_parking_slots WHERE slot_id = v_id;
+
+    -- Enforce Disjointness (d)
+    IF v_evs_count > 0 AND v_rps_count > 0 THEN
+        RAISE EXCEPTION 'Disjoint Specialization Violation (BR15): Parking slot (%) cannot have both ev_charging_slots and regular_parking_slots records simultaneously.', v_id;
+    END IF;
+
+    -- Enforce Total Specialization (total)
+    IF v_type = 'EV_CHARGING' THEN
+        IF v_evs_count <> 1 OR v_rps_count <> 0 THEN
+            RAISE EXCEPTION 'Total Specialization Violation (BR15): Parking slot (%) is EV_CHARGING but must have exactly 1 ev_charging_slots record and 0 regular slot records (found ev=%, reg=%).', v_id, v_evs_count, v_rps_count;
+        END IF;
+    ELSIF v_type = 'REGULAR_PARKING' THEN
+        IF v_rps_count <> 1 OR v_evs_count <> 0 THEN
+            RAISE EXCEPTION 'Total Specialization Violation (BR15): Parking slot (%) is REGULAR_PARKING but must have exactly 1 regular_parking_slots record and 0 EV slot records (found ev=%, reg=%).', v_id, v_evs_count, v_rps_count;
+        END IF;
+    END IF;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE CONSTRAINT TRIGGER trg_defer_check_slot_specialization
+AFTER INSERT OR UPDATE OF slot_type ON parking_slots
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION fn_check_parking_slot_total_specialization();
+
+CREATE CONSTRAINT TRIGGER trg_defer_check_ev_slot_specialization
+AFTER INSERT OR UPDATE OR DELETE ON ev_charging_slots
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION fn_check_parking_slot_total_specialization();
+
+CREATE CONSTRAINT TRIGGER trg_defer_check_reg_slot_specialization
+AFTER INSERT OR UPDATE OR DELETE ON regular_parking_slots
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION fn_check_parking_slot_total_specialization();
