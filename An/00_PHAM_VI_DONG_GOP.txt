@@ -15,5 +15,5 @@ Phase 4 nếu nộp kèm
 - 03_Phase_4_Web_Demo_neu_nop_kem chứa mã Web, REST API và mô phỏng theo phần demo tích hợp trong slide.
 - Slide gốc còn ghi 30.533 dòng từ đợt trước. Báo cáo tích hợp ghi 42.074 dòng cho bộ dữ liệu hiện hành.
 
-Trich_schema_full.txt ghi dòng tương ứng trong schema_full.sql để đối chiếu. Chạy các truy vấn cá nhân trên CSDL đã dựng từ bộ dự án đầy đủ.
+- Trich_schema_full.txt ghi dòng tương ứng trong schema_full.sql để đối chiếu. Chạy các truy vấn cá nhân trên CSDL đã dựng từ bộ dự án đầy đủ.
 -Test chương trình trên web, check những lỗi còn sai và khắc phuc đúng với nghiệp vụ.
