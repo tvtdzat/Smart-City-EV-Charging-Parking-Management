@@ -1,0 +1,125 @@
+Nguồn: Report_Phase1_and_Phase2_Foundation.docx
+Bản trích xuất văn bản từ báo cáo nền đã gửi; không phải báo cáo tổng kết cuối.
+Hình vẽ nhúng trong Word không có trong bản trích xuất văn bản này.
+
+3.2 Sơ đồ Thực thể Mở rộng EER Conceptual (Hình 1 - Chuyên biệt hóa Chồng lấn o, partial)
+
+🔍 Ghi chú Khảo thí & Độ phân giải Cao: Sơ đồ EER (Hình 1) được trình bày trên trang khổ ngang (Landscape, ~21.5 x 14.9 cm) để hiển thị rõ toàn bộ 16 thực thể, 3 nhánh chuyên biệt hóa và chú thích 49 quy tắc. Để phóng to sâu hơn ở độ nét vector vô hạn, tham khảo eer_diagram.svg hoặc Smart_City_EV_EER_Diagram.drawio.
+3.3 Lược đồ Quan hệ Logic chuẩn Crow's Foot (Hình 2 - 16 Bảng Sạch Chuẩn Hóa BCNF)
+
+🔍 Ghi chú Khảo thí & Độ phân giải Cao: Lược đồ Logic Crow's Foot 16 bảng (Hình 2) được trình bày trên trang khổ ngang (Landscape, ~18.3 x 14.9 cm) để đọc rõ kiểu dữ liệu, PK/FK/AK và toàn bộ 18 đường nối R01–R18. Bản vector chuẩn W3C xem tại relational_schema.svg.
+Hệ thống CSDL Quản lý Đỗ xe & Sạc Xe điện Thông minh (Smart City EV) — Nhóm #01	Trang 1 / 1
+3.4 Bảng Đặc tả Chi tiết 18 Mối quan hệ Khóa ngoại Toàn vẹn (R01 – R18)
+	Mã
+	Mối quan hệ Thực thể
+	Lực lượng
+	Chính sách Khóa ngoại (ON DELETE / UPDATE)
+	Ngữ nghĩa Nghiệp vụ & Toàn vẹn
+
+	R01
+	users -> ev_drivers
+	1 : 0..1 (Kế thừa)
+	ON DELETE CASCADE, ON UPDATE RESTRICT
+	Kế thừa phân cấp chuyên biệt hóa chồng lấn (o, partial). ev_drivers.user_id vừa là PK vừa là FK.
+
+	R02
+	users -> station_operators
+	1 : 0..1 (Kế thừa)
+	ON DELETE CASCADE, ON UPDATE RESTRICT
+	Kế thừa phân cấp chuyên biệt hóa chồng lấn (o, partial). station_operators.user_id vừa là PK vừa là FK.
+
+	R03
+	users -> vehicles
+	1 : 0..N
+	ON DELETE RESTRICT, ON UPDATE RESTRICT
+	Quan hệ sở hữu phương tiện. Một người dùng sở hữu 0 hoặc nhiều xe. vehicles.owner_user_id là FK.
+
+	R04
+	vehicles -> electric_vehicles
+	1 : 0..1 (Kế thừa)
+	ON DELETE CASCADE, ON UPDATE RESTRICT
+	Kế thừa phân cấp xe điện (d, total). electric_vehicles.vehicle_id vừa là PK vừa là FK.
+
+	R05
+	vehicles -> conventional_vehicles
+	1 : 0..1 (Kế thừa)
+	ON DELETE CASCADE, ON UPDATE RESTRICT
+	Kế thừa phân cấp xe truyền thống (d, total). conventional_vehicles.vehicle_id vừa là PK vừa là FK.
+
+	R06
+	charging_stations -> tariff_plans
+	1 : 1..N
+	ON DELETE RESTRICT, ON UPDATE RESTRICT
+	Áp dụng biểu phí động. Một trạm sạc áp dụng nhiều khung giá ToU. tariff_plans.station_id là FK với chính sách ON DELETE RESTRICT nhằm bảo toàn lịch sử biểu phí và kết hợp xóa mềm qua operational_status = 'OFFLINE'.
+
+	R07
+	charging_stations -> parking_slots
+	1 : 0..N (BR13)
+	ON DELETE RESTRICT, ON UPDATE RESTRICT
+	Chứa vị trí ô đỗ vật lý. Tham gia có điều kiện theo trạng thái (BR13: trạm OFFLINE được phép có 0 ô, trạm ONLINE phải có >= 1 ô; mỗi ô thuộc đúng 1 trạm). parking_slots.station_id là FK với ON DELETE RESTRICT bảo toàn lịch sử ô đỗ.
+
+	R08
+	parking_slots -> ev_charging_slots
+	1 : 0..1 (Kế thừa)
+	ON DELETE CASCADE, ON UPDATE RESTRICT
+	Kế thừa ô sạc xe điện (d, total). ev_charging_slots.slot_id vừa là PK vừa là FK.
+
+	R09
+	parking_slots -> regular_parking_slots
+	1 : 0..1 (Kế thừa)
+	ON DELETE CASCADE, ON UPDATE RESTRICT
+	Kế thừa ô đỗ thông thường (d, total). regular_parking_slots.slot_id vừa là PK vừa là FK.
+
+	R10
+	parking_slots -> reservations
+	1 : 0..N
+	ON DELETE RESTRICT, ON UPDATE RESTRICT
+	Ô đỗ được đặt trước theo khung giờ. reservations.slot_id là FK.
+
+	R11
+	vehicles -> reservations
+	1 : 0..N
+	ON DELETE RESTRICT, ON UPDATE RESTRICT
+	Phương tiện được đặt chỗ trước. reservations.vehicle_id là FK (Xác định duy nhất chủ xe).
+
+	R12
+	parking_slots -> parking_sessions
+	1 : 0..N
+	ON DELETE RESTRICT, ON UPDATE RESTRICT
+	Ghi nhận phiên đỗ xe thực tế tại ô đỗ qua cảm biến mặt đất. parking_sessions.slot_id là FK.
+
+	R13
+	vehicles -> parking_sessions
+	1 : 0..N
+	ON DELETE RESTRICT, ON UPDATE RESTRICT
+	Phương tiện thực hiện phiên đỗ xe thực tế. parking_sessions.vehicle_id là FK.
+
+	R14
+	reservations -> parking_sessions
+	1 : 0..1 (FK, AK)
+	ON DELETE RESTRICT, ON UPDATE RESTRICT
+	Check-in từ phiếu đặt chỗ trước. parking_sessions.booking_id là AK (UNIQUE trên miền IS NOT NULL), áp dụng ON DELETE RESTRICT để bảo toàn tuyệt đối liên kết lịch sử đặt chỗ.
+
+	R15
+	parking_sessions -> charging_sessions
+	1 : 0..1 (FK, AK)
+	ON DELETE CASCADE, ON UPDATE RESTRICT
+	Quan hệ tách phiên 1:0..1 cốt lõi. charging_sessions.parking_session_id là AK UNIQUE.
+
+	R16
+	charging_sessions -> charging_billing_details
+	1 : 0..N
+	ON DELETE CASCADE, ON UPDATE RESTRICT
+	Phân rã tính cước sạc theo các khung giờ ToU. charging_billing_details.charging_session_id là FK.
+
+	R17
+	tariff_plans -> charging_billing_details
+	1 : 0..N
+	ON DELETE RESTRICT, ON UPDATE RESTRICT
+	Quy tắc áp giá biểu phí cho từng phân đoạn sạc. charging_billing_details.tariff_id là FK.
+
+	R18
+	parking_sessions -> billing_invoices
+	1 : 0..1 (FK, AK)
+	ON DELETE RESTRICT, ON UPDATE RESTRICT
+	Quan hệ hóa đơn 1:0..1 theo vòng đời. billing_invoices.parking_session_id là AK UNIQUE.

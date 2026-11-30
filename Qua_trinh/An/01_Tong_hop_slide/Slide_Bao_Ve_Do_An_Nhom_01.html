@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slide Bảo Vệ Đồ Án CSDL (Phase 1–4) — Nhóm #01: Smart City EV</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+    .top-bar { background: #020617; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; font-size: 13px; color: #94a3b8; }
+    .top-bar .brand { color: #38bdf8; font-weight: 700; font-size: 14px; }
+    .top-bar .nav-btns button, .top-bar .nav-btns a { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; text-decoration: none; margin-left: 6px; }
+    .top-bar .nav-btns button:hover, .top-bar .nav-btns a:hover { background: #2563eb; color: #fff; border-color: #3b82f6; }
+    .deck-container { flex: 1; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 20px 36px; }
+    .slide { display: none; width: 100%; max-width: 1360px; height: 100%; background: #ffffff; color: #0f172a; border-radius: 14px; padding: 32px 44px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); overflow-y: auto; flex-direction: column; justify-content: space-between; }
+    .slide.active { display: flex; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .slide-header { border-bottom: 3px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .slide-header h1 { margin: 0; font-size: 26px; color: #1e3a8a; font-weight: 800; }
+    .slide-header .phase-badge { background: #dbeafe; color: #1e40af; padding: 5px 14px; border-radius: 20px; font-weight: 800; font-size: 13px; white-space: nowrap; }
+    .slide-body { flex: 1; font-size: 15px; line-height: 1.55; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .box { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 5px solid #2563eb; border-radius: 8px; padding: 14px 18px; }
+    .box h3 { margin: 0 0 8px 0; font-size: 16px; color: #1e3a8a; }
+    .box p, .box ul { margin: 0; padding-left: 18px; font-size: 14px; color: #334155; }
+    .box li { margin-bottom: 5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 12px; text-align: left; }
+    th { background: #1e3a8a; color: #fff; font-weight: 700; }
+    tr:nth-child(even) { background: #f8fafc; }
+    pre { background: #0f172a; color: #38bdf8; padding: 12px 16px; border-radius: 8px; font-size: 12.5px; overflow-x: auto; margin: 8px 0; font-family: Consolas, monospace; }
+    .speaker-note { margin-top: 16px; background: #eff6ff; border: 1px dashed #3b82f6; border-radius: 8px; padding: 10px 16px; font-size: 13.5px; color: #1e3a8a; }
+    .speaker-note b { color: #b91c1c; }
+    .img-frame { text-align: center; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; max-height: 410px; overflow: auto; }
+    .img-frame img { max-width: 100%; height: auto; border-radius: 4px; }
+    .cover-slide { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%); color: #fff; text-align: center; justify-content: center; align-items: center; }
+    .cover-slide h1 { font-size: 36px; margin: 12px 0; color: #fff; line-height: 1.25; }
+    .cover-slide h2 { font-size: 20px; color: #93c5fd; font-weight: 600; margin-bottom: 28px; }
+    .team-cards { display: flex; gap: 20px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+    .member-card { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25); border-radius: 12px; padding: 18px 26px; min-width: 260px; backdrop-filter: blur(6px); }
+    .member-card .m-name { font-size: 18px; font-weight: 800; color: #fff; }
+    .member-card .m-id { font-size: 13px; color: #38bdf8; font-weight: 700; margin: 4px 0 8px 0; }
+    .member-card .m-role { font-size: 12.5px; color: #e2e8f0; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="brand">⚡ INT1313 DATABASES — BÁO CÁO BẢO VỆ ĐỒ ÁN TỔNG KẾT (PHASE 1–4) | NHÓM #01</div>
+    <div id="slide-counter" style="font-weight:700;color:#f8fafc;">Slide 1 / 14</div>
+    <div class="nav-btns">
+      <button onclick="prevSlide()">◀ Trước (←)</button>
+      <button onclick="nextSlide()">Tiếp (→) ▶</button>
+      <button onclick="toggleFullScreen()">⛶ Toàn màn hình (F11)</button>
+      <a href="http://127.0.0.1:8000/" target="_blank">🌐 Mở Web UI Demo</a>
+      <a href="http://127.0.0.1:8000/docs" target="_blank">📄 Mở Swagger UI</a>
+    </div>
+  </div>
+
+  <div class="deck-container">
+
+    <!-- SLIDE 1: COVER -->
+    <div class="slide cover-slide active">
+      <div>
+        <div style="background:#2563eb;display:inline-block;padding:6px 18px;border-radius:20px;font-weight:700;font-size:14px;letter-spacing:0.5px;">
+          HỌC VIỆN CÔNG NGHỆ BƯU CHÍNH VIỄN THÔNG (PTIT HCM) • KHOA CNTT
+        </div>
+        <h1>HỆ THỐNG CƠ SỞ DỮ LIỆU QUẢN LÝ ĐỖ XE &amp; TRẠM SẠC XE ĐIỆN<br/>ĐÔ THỊ THÔNG MINH (SMART CITY EV CHARGING &amp; PARKING)</h1>
+        <h2>Báo Cáo Bảo Vệ Đồ Án Môn Học Hệ Cơ Sở Dữ Liệu (INT1313_CLC) — Hoàn Thành Toàn Diện Phase 1 đến Phase 4</h2>
+        <p style="font-size:15px;color:#cbd5e1;">Giảng viên hướng dẫn: <b>Thầy Lê Hà Thanh</b> | Nhóm thực hiện: <b>Nhóm #01 (Hội Người Cao Tuổi)</b></p>
+
+        <div class="team-cards">
+          <div class="member-card">
+            <div class="m-name">1. Trần Văn Tiến Đạt</div>
+            <div class="m-id">MSSV: n24dece062 (Trưởng nhóm - 40%)</div>
+            <div class="m-role">• 49 Quy tắc Nghiệp vụ (BR01–BR49)<br/>• Ánh xạ 9 bước Elmasri (Option 8A) &amp; Triggers<br/>• Bảo vệ SQL: Câu Q01 – Q04</div>
+          </div>
+          <div class="member-card">
+            <div class="m-name">2. Phạm Khánh Duy</div>
+            <div class="m-id">MSSV: n24dece066 (Thành viên - 40%)</div>
+            <div class="m-role">• Sơ đồ EER &amp; Logic 16 Bảng Crow's Foot<br/>• Chứng minh Toán học BCNF &amp; Views<br/>• Bảo vệ SQL: Câu Q05 – Q08</div>
+          </div>
+          <div class="member-card">
+            <div class="m-name">3. Nguyễn Khắc An</div>
+            <div class="m-id">MSSV: n24dece053 (Thành viên - 20%)</div>
+            <div class="m-role">• Từ điển ISO 11179 &amp; 30,533 Mock Data (PG 17)<br/>• Web Dashboard, Atomic Payment &amp; Swagger API<br/>• Bảo vệ SQL: Câu Q09 – Q12</div>
+          </div>
+        </div>
+      </div>
+      <div class="speaker-note" style="background:rgba(255,255,255,0.12);color:#fff;border-color:#60a5fa;width:100%;">
+        🎤 <b>Lời mở đầu (Đạt):</b> "Em xin chào thầy. Hôm nay Nhóm 01 chúng em gồm Đạt, Duy và An xin trình bày đồ án Hệ thống CSDL Quản lý Đỗ xe và Trạm sạc Xe điện Đô thị Thông minh, hoàn thiện xuyên suốt từ Phase 1 đến Phase 4."
+      </div>
+    </div>
+
+    <!-- SLIDE 2: PHASE 1 - PROBLEM & 4 URBAN CHALLENGES -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>1. Phân Tích Tình Huống &amp; 4 Bài Toán Kỹ Thuật Đô Thị</h1>
+          <span class="phase-badge">PHASE 1: CONCEPTUAL DESIGN (20%)</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="box">
+              <h3>🚫 Bài toán 1: Ngăn chặn Xe xăng chiếm ô sạc (Anti-ICEing — BR49)</h3>
+              <p>Xe động cơ đốt trong (<code>CONVENTIONAL</code>) đỗ nhầm vào ô có trụ sạc (<code>EV_CHARGING</code>) gây tê liệt hạ tầng. CSDL chặn cứng bằng Trigger ngay từ khâu đặt chỗ và phiên đỗ thực tế.</p>
+            </div>
+            <div class="box" style="border-left-color:#d97706;">
+              <h3>⏳ Bài toán 2: Phạt đỗ chiếm chỗ sau khi dừng sạc (Idle Overstay — BR36, BR37)</h3>
+              <p>Sau khi kết thúc sạc mà xe còn cắm súng: miễn phí đỗ &amp; idle trong <b>10 phút</b> nếu pin <b>&lt; 100%</b>, hoặc theo <code>grace_period_minutes</code> của biểu giá nếu pin đạt <b>100%</b>. Hết ân hạn chỉ thu <code>idle_penalty_per_min</code> theo thời lượng thực đến lúc rút súng.</p>
+            </div>
+            <div class="box" style="border-left-color:#16a34a;">
+              <h3>📅 Bài toán 3: Chống trùng lịch đặt chỗ toán học (Anti-Double Booking — BR20, BR22)</h3>
+              <p>Ngăn chặn tuyệt đối 2 phương tiện đặt trùng khoảng nửa mở <code>[scheduled_start, scheduled_end)</code> trên cùng một ô đỗ bằng ràng buộc loại trừ PostgreSQL <code>EXCLUDE USING GIST</code> (kể cả khi 2 giao dịch ghi đồng thời, trả <code>SQLSTATE 23P01</code>).</p>
+            </div>
+            <div class="box" style="border-left-color:#7c3aed;">
+              <h3>⚡ Bài toán 4: Bóc tách biểu phí động Time-of-Use (Multi-Segment ToU — BR40)</h3>
+              <p>Một phiên sạc kéo dài qua nhiều khung giờ (Thấp điểm ➔ Bình thường ➔ Cao điểm) được phân rã vào bảng <code>charging_billing_details</code> gắn với phiên bản biểu phí bất biến.</p>
+            </div>
+          </div>
+          <table style="margin-top:18px;">
+            <thead>
+              <tr><th>Nhóm Tác nhân (Stakeholders)</th><th>Nhu cầu Nghiệp vụ Cốt lõi trên CSDL</th><th>Bảng CSDL Phục vụ Trực tiếp</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>1. Tài xế Xe điện (EV Drivers)</b></td><td>Tìm ô sạc trống, đặt chỗ trước, sạc tự động, thanh toán qua Ví/RFID</td><td><code>users</code>, <code>ev_drivers</code>, <code>electric_vehicles</code>, <code>reservations</code></td></tr>
+              <tr><td><b>2. Tài xế Xe xăng (ICE Drivers)</b></td><td>Chỉ được đỗ tại ô thường (<code>REGULAR_PARKING</code>), bị chặn vào ô sạc EV</td><td><code>conventional_vehicles</code>, <code>regular_parking_slots</code></td></tr>
+              <tr><td><b>3. Kỹ thuật viên Trạm (Operators)</b></td><td>Giám sát cảm biến mặt đất, tín hiệu Pilot trụ sạc, bảo trì theo khu vực</td><td><code>station_operators</code>, <code>charging_stations</code>, <code>ev_charging_slots</code></td></tr>
+              <tr><td><b>4. Quản trị viên &amp; Kế toán</b></td><td>Cấu hình giá điện ToU, khóa biểu phí lịch sử, đối soát hóa đơn VAT 10%</td><td><code>tariff_plans</code>, <code>charging_billing_details</code>, <code>billing_invoices</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (Đạt):</b> "Ở Phase 1, nhóm giải quyết 4 bài toán thực tế lớn nhất của trạm sạc đô thị: chống xe xăng chiếm ô sạc (ICEing), phạt chiếm chỗ sau khi pin đầy, chống đặt trùng lịch và bóc tách giá điện theo khung giờ cao điểm/thấp điểm."
+      </div>
+    </div>
+
+    <!-- SLIDE 3: PHASE 1 - 49 BUSINESS RULES -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>2. Ma Trận 49 Quy Tắc Nghiệp Vụ (BR01 – BR49)</h1>
+          <span class="phase-badge">PHASE 1: BUSINESS RULES</span>
+        </div>
+        <div class="slide-body">
+          <table>
+            <thead>
+              <tr><th>Phân hệ Nghiệp vụ</th><th>Mã BR</th><th>Quy tắc Toàn vẹn Cốt lõi</th><th>Cơ chế Thực thi Vật lý trong SQL</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><b>1. Người dùng &amp; Vai trò</b></td><td><code>BR01–BR06</code></td><td>Chuyên biệt hóa chồng lấn (Overlapping): 1 User có thể vừa là Tài xế EV vừa là Nhân viên vận hành trạm. Số dư ví <code>wallet_balance >= 0</code>.</td><td><code>PK/FK user_id</code> trên <code>ev_drivers</code> &amp; <code>station_operators</code>, <code>CHECK</code></td></tr>
+              <tr><td><b>2. Đội xe Phương tiện</b></td><td><code>BR07–BR12</code></td><td>Chuyên biệt hóa rời rạc (Disjoint): Xe bắt buộc là <code>ELECTRIC</code> hoặc <code>CONVENTIONAL</code>. Dung lượng pin &gt; 0 kWh.</td><td><code>vehicle_category CHECK</code>, Subtype PK/FK</td></tr>
+              <tr><td><b>3. Trạm &amp; Ô đỗ</b></td><td><code>BR12–BR17</code></td><td>Trạm <code>ONLINE</code> phải có ít nhất 1 ô đỗ; trạm <code>OFFLINE</code> có thể có 0 ô. Ô đỗ phân loại rời rạc, bất biến <code>slot_type</code> (<code>ADR-003</code>).</td><td>Trigger <code>trg_enforce_online_station_status</code>, <code>UNIQUE(station_id, slot_number)</code></td></tr>
+              <tr><td><b>4. Đặt chỗ Trước</b></td><td><code>BR18–BR24, BR49</code></td><td><code>scheduled_end &gt; scheduled_start</code>. Chống trùng khung giờ đồng thời trên cùng <code>slot_id</code>. Chặn xe xăng đặt ô sạc EV (<code>BR49</code>).</td><td>GiST <code>excl_reservations_no_overlap</code> (<code>23P01</code>) &amp; <code>fn_prevent_ice_ev_slot</code></td></tr>
+              <tr><td><b>5. Biểu phí Động ToU</b></td><td><code>BR25, BR38–BR40</code></td><td>Khung giờ nửa mở <code>[start_hour, end_hour)</code> theo <code>Asia/Ho_Chi_Minh</code>. Biểu phí đã dùng cho điện hoặc đỗ/idle (<code>occupancy_used</code>) bị khóa bất biến.</td><td>GiST <code>excl_tariff_plans_no_overlap</code> &amp; <code>trg_lock_used_tariff_version</code></td></tr>
+              <tr><td><b>6. Phiên Đỗ &amp; Phiên Sạc</b></td><td><code>BR26–BR37, CTR01</code></td><td>Tách phiên <code>1 : 0..1</code>. Phiên đỗ có <code>booking_id</code> phải khớp cả <code>(slot_id, vehicle_id)</code> với <code>reservations</code>. Ân hạn 10p (&lt;100%) / biểu giá (100%).</td><td>FK ghép <code>fk_parking_session_reservation</code> (<code>CTR01</code>), <code>UNIQUE(parking_session_id)</code></td></tr>
+              <tr><td><b>7. Quyết toán &amp; Ví</b></td><td><code>BR41–BR48, CTR05</code></td><td><code>v_billing_invoices_summary</code> neo từ <code>parking_sessions</code>; chốt nguyên tử <code>settled_total</code>; khóa nguồn sau xuất HĐ; thanh toán ví nguyên tử <code>CTR05/BR46</code>.</td><td>BCNF Views + <code>fn_validate_invoice_settled_total_insert</code> + <code>POST /api/invoices/{id}/pay</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (Đạt):</b> "Toàn bộ 49 quy tắc nghiệp vụ không chỉ viết trên giấy mà được ánh xạ 100% thành các ràng buộc CHECK, UNIQUE, Khóa ngoại và Triggers trong CSDL."
+      </div>
+    </div>
+
+    <!-- SLIDE 4: PHASE 1 - EER CONCEPTUAL DIAGRAM -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>3. Sơ Đồ Khái Niệm Thực Thể Mở Rộng (EER Conceptual Schema)</h1>
+          <span class="phase-badge">PHASE 1: EER DIAGRAM (ELMASRI CH.4)</span>
+        </div>
+        <div class="slide-body">
+          <div class="img-frame">
+            <img src="eer_diagram.png" alt="EER Conceptual Diagram" />
+          </div>
+          <div class="grid-3" style="margin-top:12px;">
+            <div class="box">
+              <h3>1. Nhánh USER: Overlapping (o)</h3>
+              <p>Ký hiệu vòng tròn chữ <b>(o)</b>: Một người dùng vừa sở hữu xe điện cá nhân, vừa có thể là kỹ thuật viên trực trạm.</p>
+            </div>
+            <div class="box" style="border-left-color:#16a34a;">
+              <h3>2. Nhánh VEHICLE &amp; SLOT: Disjoint (d)</h3>
+              <p>Ký hiệu vòng tròn chữ <b>(d)</b> + đường đôi (Total): Xe chỉ có thể là Điện hoặc Xăng; Ô đỗ chỉ có thể là Ô sạc hoặc Ô thường.</p>
+            </div>
+            <div class="box" style="border-left-color:#7c3aed;">
+              <h3>3. Quan hệ Tách Phiên 1 : 0..1</h3>
+              <p>Xe vào ô tạo <code>PARKING_SESSION</code>; chỉ khi cắm dây sạc mới sinh <code>CHARGING_SESSION</code> (phát hiện xe đỗ lỳ không sạc).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (Đạt):</b> "Trên sơ đồ EER chuẩn Elmasri &amp; Navathe, nhóm thiết kế 16 thực thể và 18 mối quan hệ, nổi bật với 3 nhánh chuyên biệt hóa ISA: nhánh User chồng lấn (o) và nhánh Vehicle, Slot rời rạc (d)."
+      </div>
+    </div>
+
+    <!-- SLIDE 5: PHASE 2 - RELATIONAL LOGICAL SCHEMA -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>4. Ánh Xạ 9 Bước Elmasri (Option 8A) &amp; Lược Đồ Quan Hệ 16 Bảng (Crow's Foot)</h1>
+          <span class="phase-badge">PHASE 2: LOGICAL DESIGN (20%)</span>
+        </div>
+        <div class="slide-body">
+          <div class="img-frame">
+            <img src="relational_schema.png" alt="Relational Logical Schema" />
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <div class="box">
+              <h3>Ánh xạ Chuyên biệt hóa theo Elmasri Bước 8 — Option 8A</h3>
+              <p>Giữ bảng cha (<code>users</code>, <code>vehicles</code>, <code>parking_slots</code>) và tạo các bảng con có <b>Khóa chính đồng thời là Khóa ngoại (PK, FK)</b> trỏ thẳng về bảng cha với chính sách <code>ON DELETE CASCADE, ON UPDATE RESTRICT</code> (tuân thủ ADR-003).</p>
+            </div>
+            <div class="box" style="border-left-color:#059669;">
+              <h3>Hệ thống 18 Khóa ngoại Toàn vẹn (R01 – R18)</h3>
+              <p>Biểu diễn đầy đủ bằng ký hiệu Chân quạ (Crow's Foot): <code>||</code> (Mandatory 1), <code>|o</code> (Optional 0..1), <code>&gt;|</code> (1..N), <code>&gt;o</code> (0..N), kèm <code>ON DELETE RESTRICT</code> bảo toàn lịch sử <code>R14</code> và <code>ON UPDATE RESTRICT</code> cho các khóa chính bất biến.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (Duy):</b> "Em xin trình bày Phase 2. Từ sơ đồ EER, nhóm áp dụng thuật toán 9 bước EER-to-Relational của Elmasri (Option 8A ở Bước 8 cho các nhánh chuyên biệt hóa ISA) để chuyển thành 16 bảng vật lý kết nối chặt chẽ qua 18 khóa ngoại R01 đến R18."
+      </div>
+    </div>
+
+    <!-- SLIDE 6: PHASE 2 - BCNF NORMALIZATION PROOF -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>5. Chứng Minh Toán Học Chuẩn Hóa BCNF Tuyệt Đối (16/16 Bảng)</h1>
+          <span class="phase-badge">PHASE 2: BCNF NORMALIZATION</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="box">
+              <h3>🔍 Vấn đề Vi phạm 3NF/BCNF Thường Gặp</h3>
+              <ul>
+                <li>Nếu lưu <code>applied_rate_per_kwh</code> và <code>sub_total</code> trong bảng <code>charging_billing_details</code> ➔ Sinh ra phụ thuộc bắc cầu: <code>detail_id ➔ tariff_id ➔ rate_per_kwh</code> và phụ thuộc dẫn xuất <code>(energy_kwh, rate) ➔ sub_total</code>.</li>
+                <li>Nếu lưu cả <code>energy_charge, parking_charge, vat_amount, total_payable</code> trong <code>billing_invoices</code> ➔ Vi phạm 3NF vì các cột này quyết định lẫn nhau.</li>
+              </ul>
+            </div>
+            <div class="box" style="border-left-color:#16a34a;">
+              <h3>✅ Giải pháp Đạt BCNF Tuyệt đối của Nhóm</h3>
+              <ul>
+                <li><b>Tại <code>charging_billing_details</code>:</b> Chỉ lưu <code>(detail_id, charging_session_id, tariff_id, period_start, period_end, energy_kwh)</code>. Đơn giá lấy từ <code>tariff_id</code> đã bị khóa bất biến bằng Trigger <code>BR25</code>.</li>
+                <li><b>Tại <code>billing_invoices</code>:</b> Chỉ lưu <code>settled_total</code> (Snapshot chốt sổ kế toán lúc thanh toán) và tái tạo toàn bộ thành phần phí qua View <code>v_billing_invoices_summary</code>.</li>
+              </ul>
+            </div>
+          </div>
+          <pre style="margin-top:14px;">-- Khung nhìn BCNF neo từ parking_sessions (tính được cả trước khi phát hành và đối soát sau phát hành — BR44):
+CREATE VIEW v_billing_invoices_summary AS
+SELECT inv.invoice_id, pks.parking_session_id,
+       COALESCE(cbd.total_energy_charge, 0.00) AS energy_charge,
+       pks.parking_fee AS parking_charge,
+       COALESCE(cs.idle_penalty_fee, 0.00) AS idle_penalty_charge,
+       ROUND((COALESCE(cbd.total_energy_charge,0) + pks.parking_fee + COALESCE(cs.idle_penalty_fee,0)) * 0.10, 2) AS vat_amount,
+       ROUND((COALESCE(cbd.total_energy_charge,0) + pks.parking_fee + COALESCE(cs.idle_penalty_fee,0)) * 1.10, 2) AS total_payable,
+       inv.settled_total, inv.payment_status, inv.payment_gateway
+FROM parking_sessions pks LEFT JOIN billing_invoices inv ON inv.parking_session_id = pks.parking_session_id ... ;</pre>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (Duy):</b> "Điểm nhấn học thuật lớn nhất ở Phase 2 của nhóm là chứng minh toán học toàn bộ 16 bảng đạt chuẩn BCNF tuyệt đối. Nhóm đã loại bỏ các cột tính toán dư thừa khỏi bảng vật lý và chuyển sang sử dụng Database Projection Views kết hợp khóa bất biến biểu phí BR25."
+      </div>
+    </div>
+
+    <!-- SLIDE 7: PHASE 3 - PHYSICAL IMPLEMENTATION & 30,533 RECORDS -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>6. Triển Khai Vật Lý PostgreSQL 17 &amp; Bộ Dữ Liệu 30,533 Bản Ghi</h1>
+          <span class="phase-badge">PHASE 3: IMPLEMENTATION (30%)</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-4" style="margin-bottom:14px;">
+            <div class="box"><h3>30,533 Dòng</h3><p>Nạp sạch từ DB trống vào PostgreSQL 17 (<code>smart_city_ev_phase3_review</code>)</p></div>
+            <div class="box" style="border-left-color:#16a34a;"><h3>16 Bảng • 18 FK</h3><p>Kèm FK ghép <code>CTR01</code> &amp; 2 ràng buộc loại trừ GiST (<code>btree_gist</code>)</p></div>
+            <div class="box" style="border-left-color:#d97706;"><h3>7 Views • Triggers</h3><p>3,512 phân đoạn khớp 100% biểu giá dưới múi giờ UTC, 0 vi phạm subtype</p></div>
+            <div class="box" style="border-left-color:#7c3aed;"><h3>0 VND Sai lệch</h3><p>Đối soát 4,000 hóa đơn giữa Snapshot và View chuẩn 100%</p></div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>STT</th><th>Tên Bảng</th><th>Số Bản Ghi</th><th>STT</th><th>Tên Bảng</th><th>Số Bản Ghi</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td><code>charging_stations</code> (Trạm sạc)</td><td><b>50</b></td><td>9</td><td><code>vehicles</code> (Phương tiện chung)</td><td><b>3,000</b></td></tr>
+              <tr><td>2</td><td><code>parking_slots</code> (Ô đỗ tổng)</td><td><b>529</b></td><td>10</td><td><code>electric_vehicles</code> (Xe thuần điện)</td><td><b>2,181</b></td></tr>
+              <tr><td>3</td><td><code>ev_charging_slots</code> (Ô có trụ sạc)</td><td><b>373</b></td><td>11</td><td><code>conventional_vehicles</code> (Xe xăng)</td><td><b>819</b></td></tr>
+              <tr><td>4</td><td><code>regular_parking_slots</code> (Ô thường)</td><td><b>156</b></td><td>12</td><td><code>reservations</code> (Phiếu đặt chỗ)</td><td><b>3,500</b></td></tr>
+              <tr><td>5</td><td><code>tariff_plans</code> (Biểu phí ToU)</td><td><b>564</b></td><td>13</td><td><code>parking_sessions</code> (Phiên đỗ xe)</td><td><b>4,000</b></td></tr>
+              <tr><td>6</td><td><code>users</code> (Tài khoản chung)</td><td><b>2,500</b></td><td>14</td><td><code>charging_sessions</code> (Phiên cắm sạc)</td><td><b>3,000</b></td></tr>
+              <tr><td>7</td><td><code>ev_drivers</code> (Tài xế EV)</td><td><b>2,231</b></td><td>15</td><td><code>charging_billing_details</code> (Chi tiết ToU)</td><td><b>3,512</b></td></tr>
+              <tr><td>8</td><td><code>station_operators</code> (Kỹ thuật viên)</td><td><b>118</b></td><td>16</td><td><code>billing_invoices</code> (Hóa đơn quyết toán)</td><td><b>4,000</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (Duy):</b> "Sang Phase 3, nhóm triển khai chuẩn trên PostgreSQL 17.12 với bộ mẫu nhỏ 3 hóa đơn tính tay (189.456,66; 228.228,00; 33.000,00 VND) và bộ mẫu lớn 30,533 bản ghi nạp một lần từ database trống trong khi toàn bộ trigger đều bật."
+      </div>
+    </div>
+
+    <!-- SLIDE 8: PHASE 3 - DATABASE TRIGGERS -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>7. Hệ Thống Triggers Bảo Vệ Toàn Vẹn Nghiệp Vụ Tức Thời</h1>
+          <span class="phase-badge">PHASE 3: TRIGGERS &amp; VIEWS</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-2">
+            <div>
+              <h3 style="margin:0 0 6px 0;color:#b91c1c;">🔴 Trigger 1 (PL/pgSQL): Chống Xe Xăng Chiếm Ô Sạc EV (BR49)</h3>
+              <pre>CREATE OR REPLACE FUNCTION fn_prevent_ice_ev_slot()
+RETURNS TRIGGER AS $$
+DECLARE v_cat VARCHAR(20); s_type VARCHAR(20);
+BEGIN
+  SELECT vehicle_category INTO v_cat FROM vehicles WHERE vehicle_id = NEW.vehicle_id;
+  SELECT slot_type INTO s_type FROM parking_slots WHERE slot_id = NEW.slot_id;
+  IF v_cat = 'CONVENTIONAL' AND s_type = 'EV_CHARGING' THEN
+    RAISE EXCEPTION 'BR49 Violation (Anti-ICEing): Conventional vehicle (%) cannot occupy/reserve EV slot (%).', NEW.vehicle_id, NEW.slot_id;
+  END IF;
+  RETURN NEW;
+END; $$ LANGUAGE plpgsql;</pre>
+            </div>
+            <div>
+              <h3 style="margin:0 0 6px 0;color:#d97706;">🟠 Ràng buộc 2 (PostgreSQL GiST): Chống Trùng Lịch Đồng Thời (BR22)</h3>
+              <pre>-- Chống race condition khi 2 giao dịch đặt trùng giờ cùng lúc (SQLSTATE 23P01):
+CONSTRAINT excl_reservations_no_overlap
+  EXCLUDE USING GIST (
+    slot_id WITH =,
+    tstzrange(scheduled_start, scheduled_end, '[)') WITH &amp;&amp;
+  )
+  WHERE (booking_status IN ('PENDING','CONFIRMED','CHECKED_IN'));
+-- Khoảng nửa mở '[)' cho phép lịch nối tiếp [10:00,12:00) và [12:00,14:00) hợp lệ!</pre>
+            </div>
+          </div>
+          <div class="box" style="margin-top:10px;border-left-color:#16a34a;">
+            <h3>🔒 Các lớp bảo vệ mở rộng: CTR01, CTR05, ADR-003, BR25 &amp; BR43–BR44</h3>
+            <p>(1) <b>CTR01</b>: FK ghép <code>(booking_id, slot_id, vehicle_id)</code> chặn lệch xe/ô giữa đặt chỗ và phiên đỗ; (2) <b>ADR-003</b>: Trigger <code>DEFERRABLE INITIALLY DEFERRED</code> kiểm subtype tại <code>COMMIT</code> + khóa đổi <code>vehicle_category</code>/<code>slot_type</code>; (3) <b>BR25</b>: Cờ <code>occupancy_used</code> khóa biểu giá đã dùng cho cả điện lẫn phí đỗ/idle; (4) <b>BR43–BR44</b>: Tuần tự hóa chốt hóa đơn (<code>fn_serialize_settlement</code>) &amp; khóa nguồn kể cả đổi liên kết <code>OLD/NEW.charging_session_id</code>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (Đạt):</b> "Đây là mã nguồn thực tế của các Trigger trong CSDL: Trigger BR49 kiểm tra chéo bảng vehicles và parking_slots để chặn xe xăng đặt ô sạc điện; Trigger BR20 kiểm tra giao thoa khoảng thời gian để chặn đặt trùng lịch."
+      </div>
+    </div>
+
+    <!-- SLIDE 9: INDIVIDUAL SQL DEFENSE - DAT (Q01-Q04) -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>8. Bảo Vệ SQL Cá Nhân (1/3): Trần Văn Tiến Đạt (Câu Q01 – Q04)</h1>
+          <span class="phase-badge">PHASE 3: INDIVIDUAL SQL DEFENSE (15%)</span>
+        </div>
+        <div class="slide-body">
+          <table>
+            <thead>
+              <tr><th style="width:70px;">Mã Câu</th><th style="width:230px;">Kỹ thuật SQL Trọng tâm</th><th>Mục tiêu Nghiệp vụ &amp; Giải thích Logic Truy vấn</th><th style="width:110px;">Kết quả (30k)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Q01</b></td>
+                <td><code>Multi-JOIN</code> (6 bảng) + <code>GROUP BY</code> + <code>HAVING</code></td>
+                <td>Tìm các tài xế EV có tổng chi tiêu thực trả (<code>WHERE bi.payment_status = 'PAID'</code>) <code>&gt; 100,000 VND</code>, hiển thị hạng thẻ, số dư ví, tổng số phiên đỗ và tổng <code>kWh</code> đã nạp.</td>
+                <td><b>979 dòng</b><br/>(PG 17)</td>
+              </tr>
+              <tr>
+                <td><b>Q02</b></td>
+                <td><code>Correlated Subquery</code> (<code>NOT EXISTS</code>)</td>
+                <td><b>Kiểm toán BR39 (Anti-Squatting):</b> Phát hiện các phiên xe điện đỗ vào ô <code>EV_CHARGING</code> nhưng không hề cắm sạc (không tồn tại bản ghi trong <code>charging_sessions</code>) và bị thu phí đỗ cao cấp.</td>
+                <td><b>245 dòng</b><br/>(PG 17)</td>
+              </tr>
+              <tr>
+                <td><b>Q03</b></td>
+                <td><code>CTE (WITH)</code> + Bình quân gia quyền</td>
+                <td><b>Kiểm toán BR40 (Multi-Segment ToU):</b> Lọc các phiên sạc vượt qua nhiều khung giờ ToU (<code>segment_count &gt; 1</code>) và tính tổng kWh cùng đơn giá điện bình quân gia quyền.</td>
+                <td><b>512 dòng</b><br/>(PG 17)</td>
+              </tr>
+              <tr>
+                <td><b>Q04</b></td>
+                <td><code>Double INNER JOIN</code> trên 2 bảng con</td>
+                <td><b>Kiểm chứng Kế thừa Chồng lấn (Overlapping R01, R02):</b> Truy xuất những người dùng đồng thời nằm trong cả 2 bảng con <code>ev_drivers</code> VÀ <code>station_operators</code>.</td>
+                <td><b>102 dòng</b><br/>(PG 17)</td>
+              </tr>
+            </tbody>
+          </table>
+          <pre style="margin-top:12px;">-- Trích xuất Câu Q02 (Correlated Subquery NOT EXISTS - Phát hiện xe điện đỗ ô sạc nhưng không cắm sạc):
+SELECT ps.parking_session_id, u.full_name, v.license_plate, sl.slot_number, ps.parking_fee
+FROM parking_sessions ps
+JOIN vehicles v ON ps.vehicle_id = v.vehicle_id JOIN users u ON v.owner_user_id = u.user_id
+JOIN parking_slots sl ON ps.slot_id = sl.slot_id
+WHERE sl.slot_type = 'EV_CHARGING'
+  AND NOT EXISTS (SELECT 1 FROM charging_sessions cs WHERE cs.parking_session_id = ps.parking_session_id);</pre>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (Đạt):</b> "Trong phần bảo vệ SQL cá nhân, em phụ trách 4 câu Q01 đến Q04, sử dụng kết hợp 6 bảng, truy vấn con tương quan NOT EXISTS để bắt lỗi xe điện đỗ chiếm ô sạc mà không cắm sạc, CTE tính giá bình quân gia quyền và kiểm chứng kế thừa chồng lấn."
+      </div>
+    </div>
+
+    <!-- SLIDE 10: INDIVIDUAL SQL DEFENSE - DUY (Q05-Q08) -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>9. Bảo Vệ SQL Cá Nhân (2/3): Phạm Khánh Duy (Câu Q05 – Q08)</h1>
+          <span class="phase-badge">PHASE 3: INDIVIDUAL SQL DEFENSE (15%)</span>
+        </div>
+        <div class="slide-body">
+          <table>
+            <thead>
+              <tr><th style="width:70px;">Mã Câu</th><th style="width:230px;">Kỹ thuật SQL Trọng tâm</th><th>Mục tiêu Nghiệp vụ &amp; Giải thích Logic Truy vấn</th><th style="width:110px;">Kết quả (30k)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Q05</b></td>
+                <td><code>LEFT JOIN</code> + <code>COUNT(CASE WHEN)</code></td>
+                <td><b>Kiểm toán BR13:</b> Báo cáo toàn bộ 50 trạm sạc (dùng <code>LEFT JOIN</code> để giữ cả các trạm <code>OFFLINE</code> có <code>0</code> ô đỗ), đếm số ô sạc EV, ô thường, số ô đang trống và tổng doanh thu mỗi trạm.</td>
+                <td><b>50 dòng</b><br/>(PG 17)</td>
+              </tr>
+              <tr>
+                <td><b>Q06</b></td>
+                <td><code>Scalar Subquery</code> + <code>LATERAL fn_tariff_at</code></td>
+                <td><b>Kiểm toán BR36–BR38 (Idle Penalty):</b> Lọc phiên sạc bị phạt <code>idle_penalty_fee &gt; AVG</code>, hiển thị độ trễ rút súng (<code>disconnect_delay_minutes</code>) và ân hạn đã áp dụng (10p nếu &lt;100% SOC, hoặc theo biểu giá nếu 100%).</td>
+                <td><b>1,247 dòng</b><br/>(PG 17)</td>
+              </tr>
+              <tr>
+                <td><b>Q07</b></td>
+                <td><code>Window Function</code> (<code>RANK()</code> &amp; <code>SUM() OVER ()</code>)</td>
+                <td>Xếp hạng toàn bộ 373 trụ sạc <code>ev_charging_slots</code> theo tổng sản lượng <code>kWh</code> và tính tỷ trọng đóng góp <code>pct_system_energy</code> (%) trên toàn hệ thống.</td>
+                <td><b>373 dòng</b><br/>(PG 17)</td>
+              </tr>
+              <tr>
+                <td><b>Q08</b></td>
+                <td><code>CASE WHEN</code> + <code>occupancy_used</code></td>
+                <td><b>Kiểm toán BR25 (Immutable Tariff):</b> Phân loại 564 biểu phí thành <code>LOCKED_IMMUTABLE</code> (đã dùng cho điện hoặc đỗ/idle) và <code>EDITABLE_UNUSED</code>.</td>
+                <td><b>564 dòng</b><br/>(PG 17)</td>
+              </tr>
+            </tbody>
+          </table>
+          <pre style="margin-top:12px;">-- Trích xuất Câu Q07 (Window Function RANK() OVER - Xếp hạng trụ sạc theo sản lượng kWh):
+SELECT sl.slot_id, st.station_name, ecs.charger_serial_no, ecs.charger_tier,
+       COALESCE(ROUND(SUM(cbd.energy_kwh), 2), 0.00) AS slot_total_kwh,
+       RANK() OVER (ORDER BY COALESCE(SUM(cbd.energy_kwh), 0.00) DESC) AS energy_delivery_rank
+FROM ev_charging_slots ecs JOIN parking_slots sl ON ecs.slot_id = sl.slot_id ...
+GROUP BY sl.slot_id, st.station_name, ecs.charger_serial_no, ecs.charger_tier;</pre>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (Duy):</b> "Em phụ trách 4 câu Q05 đến Q08, tập trung vào LEFT JOIN bảo toàn trạm OFFLINE 0 ô đỗ theo BR13, Subquery lọc phí phạt quá giờ, hàm cửa sổ RANK() OVER xếp hạng trụ sạc và kiểm toán khóa bất biến biểu phí BR25."
+      </div>
+    </div>
+
+    <!-- SLIDE 11: INDIVIDUAL SQL DEFENSE - AN (Q09-Q12) -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>10. Bảo Vệ SQL Cá Nhân (3/3): Nguyễn Khắc An (Câu Q09 – Q12)</h1>
+          <span class="phase-badge">PHASE 3: INDIVIDUAL SQL DEFENSE (15%)</span>
+        </div>
+        <div class="slide-body">
+          <table>
+            <thead>
+              <tr><th style="width:70px;">Mã Câu</th><th style="width:230px;">Kỹ thuật SQL Trọng tâm</th><th>Mục tiêu Nghiệp vụ &amp; Giải thích Logic Truy vấn</th><th style="width:110px;">Kết quả (30k)</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>Q09</b></td>
+                <td><code>BCNF View Reconciliation Audit</code></td>
+                <td><b>Kiểm toán BR41–BR44:</b> Đối soát 4,000 hóa đơn giữa cột chốt sổ <code>settled_total</code> và cột tính động <code>total_payable</code> từ View <code>v_billing_invoices_summary</code>. Độ lệch = <code>0 VND</code>.</td>
+                <td><b>4,000 dòng</b><br/>(~58 ms)</td>
+              </tr>
+              <tr>
+                <td><b>Q10</b></td>
+                <td><code>LEFT JOIN 1:0..1</code> + <code>COALESCE</code></td>
+                <td><b>Kiểm toán Quan hệ R14:</b> Theo dõi vòng đời từ phiếu đặt chỗ <code>reservations</code> sang phiên đỗ thực tế <code>parking_sessions</code> qua khóa ngoại duy nhất <code>booking_id</code>.</td>
+                <td><b>3,500 dòng</b><br/>(~31 ms)</td>
+              </tr>
+              <tr>
+                <td><b>Q11</b></td>
+                <td><code>Disjoint Polymorphic LEFT JOIN</code></td>
+                <td><b>Kiểm chứng Kế thừa Rời rạc (R04, R05):</b> Kết hợp đa hình bảng cha <code>vehicles</code> với 2 bảng con <code>electric_vehicles</code> và <code>conventional_vehicles</code> để hiển thị thông số kỹ thuật phù hợp.</td>
+                <td><b>3,000 dòng</b><br/>(~41 ms)</td>
+              </tr>
+              <tr>
+                <td><b>Q12</b></td>
+                <td><code>CTE (WITH)</code> + Subquery Tỷ trọng %</td>
+                <td>Phân tích doanh thu tiền điện, tiền đỗ, tiền phạt idle và thuế VAT theo từng cổng thanh toán (<code>WALLET</code>, <code>VNPAY</code>, <code>MOMO</code>) kèm tỷ trọng % đóng góp.</td>
+                <td><b>8 dòng nhóm</b><br/>(~28 ms)</td>
+              </tr>
+            </tbody>
+          </table>
+          <pre style="margin-top:12px;">-- Trích xuất Câu Q09 (Đối soát toàn vẹn hóa đơn giữa Snapshot settled_total và Khung nhìn BCNF):
+SELECT v.invoice_id, u.full_name, v.energy_charge, v.parking_charge, v.idle_penalty_charge, v.vat_amount,
+       v.total_payable AS view_computed_total, v.settled_total AS snapshot_settled_total,
+       (v.settled_total - v.total_payable) AS audit_discrepancy_vnd
+FROM v_billing_invoices_summary v JOIN parking_sessions ps ON v.parking_session_id = ps.parking_session_id ... ;</pre>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (An):</b> "Em phụ trách 4 câu Q09 đến Q12, thực hiện đối soát 4,000 hóa đơn chứng minh độ lệch giữa View BCNF và Snapshot bằng 0, kiểm toán tỷ lệ nhận chỗ R14, truy vấn đa hình đội xe điện/xăng và báo cáo tỷ trọng doanh thu theo cổng thanh toán."
+      </div>
+    </div>
+
+    <!-- SLIDE 12: PHASE 4 - BACKEND API, WEB DASHBOARD & SWAGGER DEMO -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>11. Tích Hợp Hệ Thống Web UI Dashboard &amp; REST API (Swagger UI)</h1>
+          <span class="phase-badge">PHASE 4: INTEGRATION &amp; LIVE DEMO (30%)</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="box">
+              <h3>1. Tầng CSDL: PostgreSQL 17 (BCNF)</h3>
+              <p>Database <code>smart_city_ev_phase3_review</code> gồm 16 bảng, 18 FK, 2 GiST, <b>30,533 bản ghi</b>, thực thi trực tiếp Triggers <code>BR13</code>, <code>BR22</code>, <code>BR25</code>, <code>BR36–BR44</code>, <code>BR49</code>, <code>CTR01</code>, <code>CTR05</code>.</p>
+            </div>
+            <div class="box" style="border-left-color:#16a34a;">
+              <h3>2. Tầng Backend: Python REST API</h3>
+              <p>File <code>lab2_api_server.py --pg</code> cung cấp 9 REST Endpoints chuẩn JSON, gồm <b>thanh toán ví nguyên tử</b> <code>POST /api/invoices/{id}/pay</code> (khóa dòng <code>FOR UPDATE</code>, kiểm số dư <code>CTR05/BR46</code>) và chạy trực tiếp <code>Q01–Q12</code>.</p>
+            </div>
+            <div class="box" style="border-left-color:#7c3aed;">
+              <h3>3. Tầng Giao diện: Web UI &amp; Swagger</h3>
+              <p>• <b>Web Dashboard (<code>/</code>):</b> KPI thời gian thực, 3 nút kiểm thử GiST/Trigger, <b>nút thanh toán hóa đơn nguyên tử 1-click</b> và trình chạy 12 câu SQL.<br/>• <b>Swagger UI (<code>/docs</code>):</b> Chuẩn OpenAPI 3.0.</p>
+            </div>
+          </div>
+
+          <div style="margin-top:22px;padding:24px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:2px solid #3b82f6;border-radius:12px;text-align:center;">
+            <h2 style="margin:0 0 10px 0;color:#1e3a8a;">🚀 KỊCH BẢN LIVE DEMO TRỰC TIẾP TRƯỚC HỘI ĐỒNG</h2>
+            <p style="margin:0 0 18px 0;color:#334155;font-size:15px;">Bấm vào 1 trong 2 nút dưới đây để chuyển sang màn hình Demo thực tế trên PostgreSQL 17 (30,533 bản ghi):</p>
+            <a href="http://127.0.0.1:8000/" target="_blank" style="display:inline-block;background:#1e3a8a;color:#fff;padding:12px 26px;border-radius:8px;font-weight:800;text-decoration:none;margin-right:16px;font-size:15px;">🌐 1. MỞ GIAO DIỆN WEB DASHBOARD &amp; SQL RUNNER (/)</a>
+            <a href="http://127.0.0.1:8000/docs" target="_blank" style="display:inline-block;background:#16a34a;color:#fff;padding:12px 26px;border-radius:8px;font-weight:800;text-decoration:none;font-size:15px;">📄 2. MỞ GIAO DIỆN SWAGGER UI KIỂM THỬ API (/docs)</a>
+          </div>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (An):</b> "Ở Phase 4, nhóm tích hợp Web Dashboard và REST API kèm Swagger UI kết nối trực tiếp vào PostgreSQL 17 (30,533 bản ghi). Sau đây em xin mở giao diện để demo trực tiếp chặn xe xăng BR49, chặn trùng lịch GiST BR22, thanh toán ví nguyên tử CTR05/BR46 và chạy 12 câu truy vấn SQL."
+      </div>
+    </div>
+
+    <!-- SLIDE 13: PHASE 4 - PEER EVALUATION -->
+    <div class="slide">
+      <div>
+        <div class="slide-header">
+          <h1>12. Bảng Đánh Giá Chéo Mức Độ Đóng Góp Thành Viên (Peer Evaluation)</h1>
+          <span class="phase-badge">PHASE 4: PEER EVALUATION (15%)</span>
+        </div>
+        <div class="slide-body">
+          <table>
+            <thead>
+              <tr>
+                <th>Họ và Tên Thành viên</th>
+                <th>MSSV</th>
+                <th>Vai trò</th>
+                <th>Khối lượng Công việc Hoàn thành Xuyên suốt 4 Phase</th>
+                <th>Câu SQL Bảo vệ</th>
+                <th>Tỷ lệ Đóng góp</th>
+                <th>Điểm Tự đánh giá</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>1. Trần Văn Tiến Đạt</b></td>
+                <td><code>n24dece062</code></td>
+                <td>Trưởng nhóm</td>
+                <td>• Phân tích bài toán đô thị &amp; đặc tả 49 Quy tắc Nghiệp vụ (<code>BR01–BR49</code>)<br/>• Quy trình ánh xạ 9 bước Elmasri (Option 8A tại Bước 8)<br/>• Thiết kế Triggers chống trùng lịch (<code>BR20</code>) &amp; chống ICEing (<code>BR49</code>)<br/>• Điều phối tiến độ nhóm &amp; thuyết trình Phase 1, 3</td>
+                <td><b>Q01, Q02,<br/>Q03, Q04</b></td>
+                <td><b>40%</b></td>
+                <td><b>100 / 100</b><br/>(Hoàn thành xuất sắc)</td>
+              </tr>
+              <tr>
+                <td><b>2. Phạm Khánh Duy</b></td>
+                <td><code>n24dece066</code></td>
+                <td>Thành viên</td>
+                <td>• Thiết kế Sơ đồ EER Conceptual (Hình 1) &amp; Sơ đồ Quan hệ Crow's Foot (Hình 2)<br/>• Chứng minh toán học chuẩn hóa BCNF tuyệt đối 16 bảng &amp; thiết kế Views<br/>• Viết kịch bản SQL DDL <code>schema_phase1_ev.sql</code> &amp; 14 chỉ mục B-Tree<br/>• Thuyết trình Phase 2 &amp; tối ưu hóa truy vấn</td>
+                <td><b>Q05, Q06,<br/>Q07, Q08</b></td>
+                <td><b>40%</b></td>
+                <td><b>100 / 100</b><br/>(Hoàn thành xuất sắc)</td>
+              </tr>
+              <tr>
+                <td><b>3. Nguyễn Khắc An</b></td>
+                <td><code>n24dece053</code></td>
+                <td>Thành viên</td>
+                <td>• Biên soạn Từ điển dữ liệu chuẩn ISO/IEC 11179 cho 16 bảng &amp; 18 khóa ngoại<br/>• Phát triển script sinh 30,565 bản ghi mẫu (<code>generate_10k_mock_data.py</code>)<br/>• Xây dựng Backend REST API, Swagger UI &amp; Web Dashboard (<code>lab2_api_server.py</code>)<br/>• Tổng hợp báo cáo Word &amp; Live Demo Phase 4</td>
+                <td><b>Q09, Q10,<br/>Q11, Q12</b></td>
+                <td><b>20%</b></td>
+                <td><b>100 / 100</b><br/>(Hoàn thành đầy đủ)</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="box" style="margin-top:16px;border-left-color:#1e3a8a;">
+            <h3>Cam kết Tập thể Nhóm #01 (Hội Người Cao Tuổi)</h3>
+            <p>Cả 3 thành viên cùng tham gia thiết kế, kiểm thử CSDL, nắm vững cấu trúc 16 bảng BCNF và trực tiếp viết/bảo vệ 4 câu truy vấn SQL phức tạp được phân công theo đúng quy định <i>"No one student did all the work"</i> của học phần.</p>
+          </div>
+        </div>
+      </div>
+      <div class="speaker-note">
+        🎤 <b>Lời thoại (Đạt):</b> "Đây là bảng phân công và đánh giá chéo Peer Evaluation của 3 thành viên trong nhóm xuyên suốt 12 tuần học."
+      </div>
+    </div>
+
+    <!-- SLIDE 14: CONCLUSION & Q&A -->
+    <div class="slide cover-slide">
+      <div>
+        <div style="background:#16a34a;display:inline-block;padding:6px 18px;border-radius:20px;font-weight:700;font-size:14px;">
+          BÁO CÁO NGHIỆM THU ĐỒ ÁN XUYÊN SUỐT 4 GIAI ĐOẠN (PHASE 1 – PHASE 4)
+        </div>
+        <h1>TỔNG KẾT ĐỒ ÁN &amp; PHẦN HỎI ĐÁP (Q&amp;A / SQL DEFENSE)</h1>
+        <h2>Nhóm #01 xin chân thành cảm ơn Thầy Lê Hà Thanh đã lắng nghe!</h2>
+
+        <div class="grid-4" style="max-width:1100px;margin:28px auto;text-align:left;">
+          <div class="member-card">
+            <div class="m-id">PHASE 1 (20%)</div>
+            <div class="m-name">Conceptual Design</div>
+            <div class="m-role" style="margin-top:6px;">✓ 4 Bài toán Đô thị<br/>✓ 49 Business Rules<br/>✓ Sơ đồ EER Ch.4</div>
+          </div>
+          <div class="member-card">
+            <div class="m-id">PHASE 2 (20%)</div>
+            <div class="m-name">Logical &amp; BCNF</div>
+            <div class="m-role" style="margin-top:6px;">✓ Ánh xạ 9 bước Elmasri (Option 8A)<br/>✓ 16 Bảng &amp; 18 FK<br/>✓ Chứng minh BCNF 100%</div>
+          </div>
+          <div class="member-card">
+            <div class="m-id">PHASE 3 (30%)</div>
+            <div class="m-name">SQL &amp; Triggers</div>
+            <div class="m-role" style="margin-top:6px;">✓ 30,565 Bản ghi mẫu<br/>✓ Triggers BR20, BR25, BR49<br/>✓ 12 Câu SQL Phức tạp</div>
+          </div>
+          <div class="member-card">
+            <div class="m-id">PHASE 4 (30%)</div>
+            <div class="m-name">Web &amp; API Demo</div>
+            <div class="m-role" style="margin-top:6px;">✓ Live Web Dashboard<br/>✓ Swagger UI OpenAPI 3.0<br/>✓ Sẵn sàng SQL Defense</div>
+          </div>
+        </div>
+      </div>
+      <div class="speaker-note" style="background:rgba(255,255,255,0.12);color:#fff;border-color:#60a5fa;width:100%;">
+        🎤 <b>Lời kết (Cả nhóm):</b> "Nhóm chúng em đã sẵn sàng cho phần hỏi đáp và bảo vệ câu truy vấn SQL cá nhân. Em xin mời thầy đặt câu hỏi ạ!"
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    const counter = document.getElementById('slide-counter');
+
+    function showSlide(index) {
+      if (index < 0) index = 0;
+      if (index >= slides.length) index = slides.length - 1;
+      slides.forEach((s, i) => s.classList.toggle('active', i === index));
+      currentSlide = index;
+      counter.textContent = `Slide ${currentSlide + 1} / ${slides.length}`;
+    }
+
+    function nextSlide() { showSlide(currentSlide + 1); }
+    function prevSlide() { showSlide(currentSlide - 1); }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+  </script>
+</body>
+</html>

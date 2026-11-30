@@ -1,0 +1,460 @@
+﻿--- Hai view chiếu · Cước sạc và tổng hợp hóa đơn | schema_full.sql, dòng 286–323 ---
+CREATE VIEW v_charging_billing_details_amount AS
+SELECT 
+    cbd.detail_id,
+    cbd.charging_session_id,
+    cbd.tariff_id,
+    cbd.period_start,
+    cbd.period_end,
+    cbd.energy_kwh,
+    tp.rate_per_kwh,
+    ROUND(cbd.energy_kwh * tp.rate_per_kwh, 2) AS amount
+FROM charging_billing_details cbd
+JOIN tariff_plans tp ON cbd.tariff_id = tp.tariff_id;
+
+-- BR44: Anchored on parking_sessions (LEFT JOIN billing_invoices) so total_payable is available
+-- BOTH prior to invoice issuance (for pre-issuance preview & trigger validation) AND after issuance (for audit reconciliation).
+CREATE VIEW v_billing_invoices_summary AS
+SELECT 
+    inv.invoice_id,
+    pks.parking_session_id,
+    COALESCE(cbd.total_energy_charge, 0.00) AS energy_charge,
+    pks.parking_fee AS parking_charge,
+    COALESCE(cs.idle_penalty_fee, 0.00) AS idle_penalty_charge,
+    ROUND((COALESCE(cbd.total_energy_charge, 0.00) + pks.parking_fee + COALESCE(cs.idle_penalty_fee, 0.00)) * 0.10, 2) AS vat_amount,
+    ROUND((COALESCE(cbd.total_energy_charge, 0.00) + pks.parking_fee + COALESCE(cs.idle_penalty_fee, 0.00)) * 1.10, 2) AS total_payable,
+    inv.settled_total,
+    inv.payment_status,
+    inv.payment_gateway,
+    inv.issued_at,
+    inv.paid_at
+FROM parking_sessions pks
+LEFT JOIN billing_invoices inv ON inv.parking_session_id = pks.parking_session_id
+LEFT JOIN charging_sessions cs ON cs.parking_session_id = pks.parking_session_id
+LEFT JOIN (
+    SELECT cbd_inner.charging_session_id, SUM(ROUND(cbd_inner.energy_kwh * tp.rate_per_kwh, 2)) AS total_energy_charge
+    FROM charging_billing_details cbd_inner
+    JOIN tariff_plans tp ON cbd_inner.tariff_id = tp.tariff_id
+    GROUP BY cbd_inner.charging_session_id
+) cbd ON cbd.charging_session_id = cs.charging_session_id;
+
+--- View kiểm toán chuyên biệt hóa | schema_full.sql, dòng 357–387 ---
+-- Comprehensive Specialization Audit View: checks Missing, Overlapping, and Discriminator Mismatch
+CREATE VIEW v_orphan_specialization_audit AS
+SELECT 'vehicles' AS supertype_table, vehicle_id AS entity_id, vehicle_category AS category_discriminator, 'ORPHAN_SUPERTYPE_NO_SUBTYPE' AS audit_status
+FROM vehicles v
+WHERE (v.vehicle_category = 'ELECTRIC' AND NOT EXISTS (SELECT 1 FROM electric_vehicles ev WHERE ev.vehicle_id = v.vehicle_id))
+   OR (v.vehicle_category = 'CONVENTIONAL' AND NOT EXISTS (SELECT 1 FROM conventional_vehicles cv WHERE cv.vehicle_id = v.vehicle_id))
+UNION ALL
+SELECT 'parking_slots' AS supertype_table, slot_id AS entity_id, slot_type AS category_discriminator, 'ORPHAN_SUPERTYPE_NO_SUBTYPE' AS audit_status
+FROM parking_slots ps
+WHERE (ps.slot_type = 'EV_CHARGING' AND NOT EXISTS (SELECT 1 FROM ev_charging_slots evs WHERE evs.slot_id = ps.slot_id))
+   OR (ps.slot_type = 'REGULAR_PARKING' AND NOT EXISTS (SELECT 1 FROM regular_parking_slots rps WHERE rps.slot_id = ps.slot_id))
+UNION ALL
+SELECT 'vehicles' AS supertype_table, v.vehicle_id AS entity_id, v.vehicle_category AS category_discriminator, 'OVERLAPPING_DISJOINT_VIOLATION' AS audit_status
+FROM vehicles v
+WHERE EXISTS (SELECT 1 FROM electric_vehicles ev WHERE ev.vehicle_id = v.vehicle_id)
+  AND EXISTS (SELECT 1 FROM conventional_vehicles cv WHERE cv.vehicle_id = v.vehicle_id)
+UNION ALL
+SELECT 'parking_slots' AS supertype_table, ps.slot_id AS entity_id, ps.slot_type AS category_discriminator, 'OVERLAPPING_DISJOINT_VIOLATION' AS audit_status
+FROM parking_slots ps
+WHERE EXISTS (SELECT 1 FROM ev_charging_slots evs WHERE evs.slot_id = ps.slot_id)
+  AND EXISTS (SELECT 1 FROM regular_parking_slots rps WHERE rps.slot_id = ps.slot_id)
+UNION ALL
+SELECT 'vehicles' AS supertype_table, v.vehicle_id AS entity_id, v.vehicle_category AS category_discriminator, 'DISCRIMINATOR_MISMATCH' AS audit_status
+FROM vehicles v
+WHERE (v.vehicle_category = 'ELECTRIC' AND EXISTS (SELECT 1 FROM conventional_vehicles cv WHERE cv.vehicle_id = v.vehicle_id))
+   OR (v.vehicle_category = 'CONVENTIONAL' AND EXISTS (SELECT 1 FROM electric_vehicles ev WHERE ev.vehicle_id = v.vehicle_id))
+UNION ALL
+SELECT 'parking_slots' AS supertype_table, ps.slot_id AS entity_id, ps.slot_type AS category_discriminator, 'DISCRIMINATOR_MISMATCH' AS audit_status
+FROM parking_slots ps
+WHERE (ps.slot_type = 'EV_CHARGING' AND EXISTS (SELECT 1 FROM regular_parking_slots rps WHERE rps.slot_id = ps.slot_id))
+   OR (ps.slot_type = 'REGULAR_PARKING' AND EXISTS (SELECT 1 FROM ev_charging_slots evs WHERE evs.slot_id = ps.slot_id));
+
+--- Chỉ mục B-Tree | schema_full.sql, dòng 390–400 ---
+-- 9. PERFORMANCE INDEXES (Optimized B-Tree Indexes for Query Latency < 60ms)
+-- -----------------------------------------------------------------------------
+
+CREATE INDEX idx_stations_geo_status ON charging_stations (city, district, operational_status);
+CREATE INDEX idx_slots_station_status ON parking_slots (station_id, slot_type, ground_sensor_status);
+CREATE INDEX idx_tariffs_station_active ON tariff_plans (station_id, effective_from, effective_to);
+CREATE INDEX idx_reservations_temporal ON reservations (slot_id, scheduled_start, scheduled_end);
+CREATE INDEX idx_parking_sessions_slot_time ON parking_sessions (slot_id, entry_time, exit_time);
+CREATE INDEX idx_charging_sessions_parking ON charging_sessions (parking_session_id);
+CREATE INDEX idx_billing_details_session ON charging_billing_details (charging_session_id);
+CREATE INDEX idx_invoices_parking_status ON billing_invoices (parking_session_id, payment_status);
+
+--- BR43–BR44 · Kiểm tra tiền chốt và khóa nguồn phí hóa đơn | schema_full.sql, dòng 659–1031 ---
+-- BR43: all settlement writes use the parking session row as their common lock.
+-- Keep a row version so a concurrent writer at REPEATABLE READ also fails safely.
+CREATE OR REPLACE FUNCTION fn_serialize_settlement(p_parking_session_id VARCHAR)
+RETURNS VOID AS $$
+    UPDATE parking_sessions SET parking_fee = parking_fee
+    WHERE parking_session_id = p_parking_session_id;
+$$ LANGUAGE sql;
+
+-- 10.6 BLOCKER 1 & ISSUE 2 (BR39, BR40, BR43, BR44, CTR02, CTR03, CTR04): Validate Atomic Invoice Snapshot & Strict Tariff / Continuous Segments Coverage on INSERT
+CREATE OR REPLACE FUNCTION fn_validate_invoice_settled_total_insert()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_computed_total NUMERIC(12, 2);
+    v_exit_time TIMESTAMP WITH TIME ZONE;
+    v_charging_ongoing BOOLEAN;
+    v_cs RECORD;
+    v_detail_kwh NUMERIC(12, 3);
+    v_detail_cnt INT;
+    v_min_start TIMESTAMP WITH TIME ZONE;
+    v_max_end TIMESTAMP WITH TIME ZONE;
+    v_overlap_exists BOOLEAN;
+    v_gap_exists BOOLEAN;
+    v_invalid_tariff_exists BOOLEAN;
+    v_slot_station_id VARCHAR(20);
+    v_slot_type VARCHAR(20);
+    v_base_hourly_rate NUMERIC;
+    v_entry_time TIMESTAMPTZ;
+    v_parking_fee NUMERIC;
+    v_expected_parking NUMERIC;
+    v_expected_idle NUMERIC;
+    v_completion_tariff tariff_plans%ROWTYPE;
+BEGIN
+    PERFORM fn_serialize_settlement(NEW.parking_session_id);
+
+    -- 1. BR43: An active parking session (exit_time IS NULL) cannot be invoiced
+    SELECT pks.entry_time, pks.exit_time, pks.parking_fee, slot.station_id, slot.slot_type, slot.base_hourly_rate
+    INTO v_entry_time, v_exit_time, v_parking_fee, v_slot_station_id, v_slot_type, v_base_hourly_rate
+    FROM parking_sessions pks
+    JOIN parking_slots slot ON slot.slot_id = pks.slot_id
+    WHERE pks.parking_session_id = NEW.parking_session_id;
+
+    IF v_exit_time IS NULL THEN
+        RAISE EXCEPTION 'BR43 Violation: Cannot issue invoice for an active parking session (%) - exit_time must not be NULL.', NEW.parking_session_id;
+    END IF;
+
+    -- 2. BR43: An ongoing charging session cannot be invoiced
+    SELECT EXISTS (
+        SELECT 1 FROM charging_sessions 
+        WHERE parking_session_id = NEW.parking_session_id 
+          AND (plug_disconnected_at IS NULL OR charging_status = 'CHARGING')
+    ) INTO v_charging_ongoing;
+    IF v_charging_ongoing THEN
+        RAISE EXCEPTION 'BR43 Violation: Cannot issue invoice for an ongoing charging session (plug_disconnected_at is NULL or charging_status is CHARGING).';
+    END IF;
+
+    IF v_slot_type <> 'EV_CHARGING' THEN
+        v_expected_parking := ROUND(EXTRACT(EPOCH FROM (v_exit_time - v_entry_time)) * v_base_hourly_rate / 3600, 2);
+    END IF;
+
+    -- 3. BR40/CTR04/BR43: Energy conservation & tariff segment coverage
+    FOR v_cs IN 
+        SELECT charging_session_id, plug_connected_at, plug_disconnected_at, charging_started_at, charging_completed_at,
+               meter_start_kwh, meter_end_kwh, end_soc_pct, idle_penalty_fee
+        FROM charging_sessions
+        WHERE parking_session_id = NEW.parking_session_id
+    LOOP
+        -- Check kWh conservation
+        SELECT COALESCE(SUM(energy_kwh), 0.0), COUNT(*), MIN(period_start), MAX(period_end)
+        INTO v_detail_kwh, v_detail_cnt, v_min_start, v_max_end
+        FROM charging_billing_details
+        WHERE charging_session_id = v_cs.charging_session_id;
+
+        IF (v_cs.meter_end_kwh - v_cs.meter_start_kwh) > 0.001 AND v_detail_cnt = 0 THEN
+            RAISE EXCEPTION 'BR40/BR43 Violation: Charging session % consumed % kWh but has no charging_billing_details records.', v_cs.charging_session_id, (v_cs.meter_end_kwh - v_cs.meter_start_kwh);
+        END IF;
+
+        IF ABS((v_cs.meter_end_kwh - v_cs.meter_start_kwh) - v_detail_kwh) >= 0.005 THEN
+            RAISE EXCEPTION 'BR40/CTR04 Violation: Charging session % meter delta (%) does not match billing details sum (%).', v_cs.charging_session_id, (v_cs.meter_end_kwh - v_cs.meter_start_kwh), v_detail_kwh;
+        END IF;
+
+        -- Check time coverage and continuity if charging interval is defined
+        IF v_cs.charging_started_at IS NOT NULL AND v_cs.charging_completed_at IS NOT NULL AND v_cs.charging_completed_at > v_cs.charging_started_at THEN
+            IF v_min_start IS NULL OR v_min_start <> v_cs.charging_started_at OR v_max_end <> v_cs.charging_completed_at THEN
+                RAISE EXCEPTION 'BR40/CTR02/BR43 Violation: Charging details interval [%, %] does not match charging session boundaries [%, %].', v_min_start, v_max_end, v_cs.charging_started_at, v_cs.charging_completed_at;
+            END IF;
+
+            -- Check for overlapping segments (Counterexample 1A: prevents overlap canceling gap)
+            SELECT EXISTS (
+                SELECT 1 
+                FROM charging_billing_details c1
+                JOIN charging_billing_details c2 
+                  ON c1.charging_session_id = c2.charging_session_id
+                 AND c1.detail_id <> c2.detail_id
+                WHERE c1.charging_session_id = v_cs.charging_session_id
+                  AND c1.period_start < c2.period_end
+                  AND c2.period_start < c1.period_end
+            ) INTO v_overlap_exists;
+            IF v_overlap_exists THEN
+                RAISE EXCEPTION 'BR40/CTR02/BR43 Violation: charging_billing_details contains overlapping time segments.';
+            END IF;
+
+            -- Check for gaps / strict pairwise continuity (Counterexample 1B: end of previous must equal start of next)
+            SELECT EXISTS (
+                SELECT 1 
+                FROM charging_billing_details c1
+                WHERE c1.charging_session_id = v_cs.charging_session_id
+                  AND c1.period_end <> v_cs.charging_completed_at
+                  AND NOT EXISTS (
+                      SELECT 1 
+                      FROM charging_billing_details c2
+                      WHERE c2.charging_session_id = v_cs.charging_session_id
+                        AND c2.period_start = c1.period_end
+                  )
+            ) INTO v_gap_exists;
+            IF v_gap_exists THEN
+                RAISE EXCEPTION 'BR40/CTR02/BR43 Violation: charging_billing_details contains time gaps; consecutive segments must be strictly contiguous.';
+            END IF;
+        END IF;
+
+        -- Tariff validity check for each segment in explicit 'Asia/Ho_Chi_Minh' timezone
+        -- Validates Station, Calendar Day Continuity, Effective Date Range, Day Type (WEEKDAY / WEEKEND / PUBLIC_HOLIDAY), and Local Time Block [start_hour, end_hour)
+        SELECT EXISTS (
+            SELECT 1
+            FROM charging_billing_details cbd
+            JOIN tariff_plans tp ON tp.tariff_id = cbd.tariff_id
+            WHERE cbd.charging_session_id = v_cs.charging_session_id
+              AND (
+                  tp.station_id <> v_slot_station_id
+                  OR (cbd.period_start AT TIME ZONE 'Asia/Ho_Chi_Minh')::date <> (
+                      CASE
+                          WHEN (cbd.period_end AT TIME ZONE 'Asia/Ho_Chi_Minh')::time = '00:00:00'::time
+                           AND (cbd.period_end AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = (cbd.period_start AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 1
+                          THEN (cbd.period_start AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                          ELSE (cbd.period_end AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                      END
+                  )
+                  OR (cbd.period_start AT TIME ZONE 'Asia/Ho_Chi_Minh')::date < tp.effective_from
+                  OR (
+                      CASE
+                          WHEN (cbd.period_end AT TIME ZONE 'Asia/Ho_Chi_Minh')::time = '00:00:00'::time
+                           AND (cbd.period_end AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = (cbd.period_start AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 1
+                          THEN (cbd.period_start AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                          ELSE (cbd.period_end AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+                      END
+                  ) > tp.effective_to
+                  OR tp.day_type <> fn_vn_day_type(cbd.period_start)
+                  OR (cbd.period_start AT TIME ZONE 'Asia/Ho_Chi_Minh')::time < tp.start_hour
+                  OR (
+                      CASE
+                          WHEN (cbd.period_end AT TIME ZONE 'Asia/Ho_Chi_Minh')::time = '00:00:00'::time
+                           AND (cbd.period_end AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = (cbd.period_start AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 1
+                          THEN '24:00:00'::time
+                          ELSE (cbd.period_end AT TIME ZONE 'Asia/Ho_Chi_Minh')::time
+                      END
+                  ) > tp.end_hour
+              )
+        ) INTO v_invalid_tariff_exists;
+        IF v_invalid_tariff_exists THEN
+            RAISE EXCEPTION 'BR39/BR40/BR43 Violation: charging_billing_details segment references invalid tariff (mismatched station, date, day type, or time block in Asia/Ho_Chi_Minh).';
+        END IF;
+
+        IF v_slot_type <> 'EV_CHARGING' OR v_cs.plug_connected_at < v_entry_time
+           OR v_cs.plug_disconnected_at > v_exit_time
+           OR (v_cs.charging_started_at IS NULL) <> (v_cs.charging_completed_at IS NULL)
+           OR (v_cs.charging_started_at IS NOT NULL AND (
+               v_cs.charging_started_at < v_cs.plug_connected_at
+               OR v_cs.charging_completed_at < v_cs.charging_started_at
+               OR (v_cs.charging_completed_at = v_cs.charging_started_at AND
+                   (v_detail_cnt > 0 OR v_cs.meter_end_kwh > v_cs.meter_start_kwh))
+               OR v_cs.charging_completed_at > v_cs.plug_disconnected_at
+               OR v_cs.meter_end_kwh IS NULL OR v_cs.end_soc_pct IS NULL
+           )) OR (v_cs.charging_started_at IS NULL AND (v_detail_cnt > 0
+              OR v_cs.end_soc_pct = 100 OR v_cs.meter_end_kwh > v_cs.meter_start_kwh)) THEN
+            RAISE EXCEPTION 'BR31/BR35/BR43 Violation: Charging telemetry must describe an ordered, closed session inside the EV parking interval.';
+        END IF;
+
+        v_expected_idle := 0;
+        IF v_cs.charging_started_at IS NOT NULL THEN
+            v_expected_parking := fn_tou_occupancy_fee(v_slot_station_id, v_entry_time, v_cs.charging_started_at, NULL)
+                + fn_tou_occupancy_fee(v_slot_station_id, v_cs.plug_disconnected_at, v_exit_time, NULL);
+
+            IF v_cs.end_soc_pct = 100 OR v_cs.plug_disconnected_at > v_cs.charging_completed_at THEN
+                v_completion_tariff := fn_record_occupancy_tariff(v_slot_station_id, v_cs.charging_completed_at);
+                v_expected_idle := fn_tou_occupancy_fee(v_slot_station_id,
+                    v_cs.charging_completed_at + make_interval(mins =>
+                        CASE WHEN v_cs.end_soc_pct = 100 THEN v_completion_tariff.grace_period_minutes ELSE 10 END),
+                    v_cs.plug_disconnected_at, v_completion_tariff.idle_penalty_per_min);
+            END IF;
+        END IF;
+
+        IF v_cs.idle_penalty_fee <> v_expected_idle THEN
+            RAISE EXCEPTION 'BR36/BR37 Violation: idle_penalty_fee (%) must equal the tariff-based idle charge (%) for charging session (%).',
+                v_cs.idle_penalty_fee, v_expected_idle, v_cs.charging_session_id;
+        END IF;
+    END LOOP;
+
+    IF v_expected_parking IS NULL THEN
+        v_expected_parking := fn_tou_occupancy_fee(v_slot_station_id, v_entry_time, v_exit_time, NULL);
+    END IF;
+    IF v_parking_fee <> v_expected_parking THEN
+        RAISE EXCEPTION 'BR42 Violation: parking_fee (%) must equal the applicable parking charge (%) for session (%).',
+            v_parking_fee, v_expected_parking, NEW.parking_session_id;
+    END IF;
+
+    -- 4. BR43/BR44: settled_total must match computed total_payable from v_billing_invoices_summary upon issuance
+    SELECT v.total_payable
+    INTO v_computed_total
+    FROM v_billing_invoices_summary v
+    WHERE v.parking_session_id = NEW.parking_session_id;
+
+    IF v_computed_total IS NULL OR ABS(NEW.settled_total - v_computed_total) >= 0.01 THEN
+        RAISE EXCEPTION 'BR43/BR44 Violation: settled_total (%) must exactly match computed total_payable (%) from v_billing_invoices_summary upon issuance.', NEW.settled_total, v_computed_total;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_validate_invoice_settled_total_ins
+BEFORE INSERT ON billing_invoices
+FOR EACH ROW
+EXECUTE FUNCTION fn_validate_invoice_settled_total_insert();
+
+-- 10.7 Trigger: Immutable Atomic Invoice Snapshot settled_total on UPDATE & block DELETE (BR43, BR44)
+CREATE OR REPLACE FUNCTION fn_lock_issued_invoice_snapshot()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'BR43/BR44 Violation: Issued billing invoice (%) is an immutable financial record and cannot be deleted.', OLD.invoice_id;
+    END IF;
+    IF NEW.settled_total <> OLD.settled_total
+       OR NEW.parking_session_id <> OLD.parking_session_id
+       OR NEW.issued_at <> OLD.issued_at THEN
+        RAISE EXCEPTION 'BR43/BR44 Violation: Atomic snapshot settled_total (%), parking_session_id, and issued_at of invoice (%) are immutable after issuance.', OLD.settled_total, OLD.invoice_id;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_lock_issued_invoice_snapshot
+BEFORE UPDATE OR DELETE
+ON billing_invoices
+FOR EACH ROW
+EXECUTE FUNCTION fn_lock_issued_invoice_snapshot();
+
+-- 10.8 BLOCKER 2 (BR43): Lock Financial Sources & Relationships Once Invoiced
+CREATE OR REPLACE FUNCTION fn_lock_charging_session_sources()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        PERFORM fn_serialize_settlement(NEW.parking_session_id);
+        IF EXISTS (SELECT 1 FROM billing_invoices WHERE parking_session_id = NEW.parking_session_id) THEN
+            RAISE EXCEPTION 'BR43 Violation: Cannot attach charging_session to an already invoiced parking session (%).', NEW.parking_session_id;
+        END IF;
+        RETURN NEW;
+    ELSIF TG_OP = 'UPDATE' THEN
+        IF NEW.parking_session_id <> OLD.parking_session_id THEN
+            RAISE EXCEPTION 'BR43 Violation: charging_sessions.parking_session_id is immutable once established.';
+        END IF;
+        PERFORM fn_serialize_settlement(OLD.parking_session_id);
+        IF EXISTS (SELECT 1 FROM billing_invoices WHERE parking_session_id = OLD.parking_session_id) THEN
+            IF NEW.idle_penalty_fee <> OLD.idle_penalty_fee 
+               OR NEW.meter_start_kwh <> OLD.meter_start_kwh 
+               OR NEW.meter_end_kwh IS DISTINCT FROM OLD.meter_end_kwh
+               OR NEW.plug_connected_at <> OLD.plug_connected_at
+               OR NEW.plug_disconnected_at IS DISTINCT FROM OLD.plug_disconnected_at
+               OR NEW.charging_started_at IS DISTINCT FROM OLD.charging_started_at
+               OR NEW.charging_completed_at IS DISTINCT FROM OLD.charging_completed_at
+               OR NEW.start_soc_pct <> OLD.start_soc_pct
+               OR NEW.end_soc_pct IS DISTINCT FROM OLD.end_soc_pct
+               OR NEW.charging_status <> OLD.charging_status THEN
+                RAISE EXCEPTION 'BR43 Violation: Cannot modify financial, meter, or charging interval values of charging_session (%) after invoice issuance.', OLD.charging_session_id;
+            END IF;
+        END IF;
+        RETURN NEW;
+    ELSIF TG_OP = 'DELETE' THEN
+        PERFORM fn_serialize_settlement(OLD.parking_session_id);
+        IF EXISTS (SELECT 1 FROM billing_invoices WHERE parking_session_id = OLD.parking_session_id) THEN
+            RAISE EXCEPTION 'BR43 Violation: Cannot delete charging_session (%) linked to an issued invoice.', OLD.charging_session_id;
+        END IF;
+        RETURN OLD;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_lock_charging_session_sources
+BEFORE INSERT OR UPDATE OR DELETE ON charging_sessions
+FOR EACH ROW
+EXECUTE FUNCTION fn_lock_charging_session_sources();
+
+CREATE OR REPLACE FUNCTION fn_lock_invoiced_parking_session()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        IF EXISTS (SELECT 1 FROM billing_invoices WHERE parking_session_id = OLD.parking_session_id) THEN
+            RAISE EXCEPTION 'BR43 Violation: Cannot delete parking_session (%) after invoice issuance.', OLD.parking_session_id;
+        END IF;
+        RETURN OLD;
+    ELSIF TG_OP = 'UPDATE' THEN
+        IF EXISTS (SELECT 1 FROM billing_invoices WHERE parking_session_id = OLD.parking_session_id) THEN
+            IF NEW.slot_id <> OLD.slot_id
+               OR NEW.vehicle_id <> OLD.vehicle_id
+               OR NEW.booking_id IS DISTINCT FROM OLD.booking_id
+               OR NEW.entry_time <> OLD.entry_time
+               OR NEW.exit_time IS DISTINCT FROM OLD.exit_time
+               OR NEW.session_type <> OLD.session_type
+               OR NEW.parking_fee <> OLD.parking_fee THEN
+                RAISE EXCEPTION 'BR43 Violation: Cannot modify session details or parking_fee of parking_session (%) after invoice issuance.', OLD.parking_session_id;
+            END IF;
+        END IF;
+        RETURN NEW;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_lock_invoiced_parking_session
+BEFORE UPDATE OR DELETE ON parking_sessions
+FOR EACH ROW
+EXECUTE FUNCTION fn_lock_invoiced_parking_session();
+
+CREATE OR REPLACE FUNCTION fn_lock_invoiced_billing_details()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_old_charging_id VARCHAR(20);
+    v_new_charging_id VARCHAR(20);
+    v_parking_id VARCHAR(20);
+BEGIN
+    IF TG_OP <> 'INSERT' THEN v_old_charging_id := OLD.charging_session_id; END IF;
+    IF TG_OP <> 'DELETE' THEN v_new_charging_id := NEW.charging_session_id; END IF;
+
+    -- Moving a segment between sessions holds both parking rows in a fixed order.
+    FOR v_parking_id IN
+        SELECT parking_session_id FROM charging_sessions
+        WHERE charging_session_id IN (v_old_charging_id, v_new_charging_id)
+        ORDER BY parking_session_id
+    LOOP
+        PERFORM fn_serialize_settlement(v_parking_id);
+    END LOOP;
+
+    -- Check source charging_session on UPDATE and DELETE (prevents detaching/re-linking segments from an already-invoiced session)
+    IF TG_OP IN ('UPDATE', 'DELETE') THEN
+        IF EXISTS (
+            SELECT 1 FROM charging_sessions cs
+            JOIN billing_invoices bi ON bi.parking_session_id = cs.parking_session_id
+            WHERE cs.charging_session_id = OLD.charging_session_id
+        ) THEN
+            RAISE EXCEPTION 'BR43 Violation: Cannot update, re-link, or delete charging_billing_details for already-invoiced source charging_session (%).', OLD.charging_session_id;
+        END IF;
+    END IF;
+
+    -- Check target charging_session on INSERT and UPDATE (prevents attaching segments to an already-invoiced session)
+    IF TG_OP IN ('INSERT', 'UPDATE') THEN
+        IF EXISTS (
+            SELECT 1 FROM charging_sessions cs
+            JOIN billing_invoices bi ON bi.parking_session_id = cs.parking_session_id
+            WHERE cs.charging_session_id = NEW.charging_session_id
+        ) THEN
+            RAISE EXCEPTION 'BR43 Violation: Cannot insert or update charging_billing_details for already-invoiced target charging_session (%).', NEW.charging_session_id;
+        END IF;
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_lock_invoiced_billing_details
+BEFORE INSERT OR UPDATE OR DELETE
+ON charging_billing_details
+FOR EACH ROW
+EXECUTE FUNCTION fn_lock_invoiced_billing_details();
