@@ -1,0 +1,19 @@
+﻿PHẠM VI ĐÓNG GÓP CÁ NHÂN
+Nguyễn Khắc An · N24DECE053 · Nhóm 01
+Tỷ lệ Phase 1–2 theo báo cáo nền tảng: 20%.
+Nguồn phân công: Report_Phase1_and_Phase2_Foundation.docx.
+Nguồn trích báo cáo và SQL: bản dự án Hi.
+
+Phase 1–2
+- Báo cáo HTML trích bảng thuật ngữ, mục 2.4, mục 3.4 và mục 4 về cột dẫn xuất, khóa ngoại và từ điển dữ liệu.
+- 01_Tong_hop_slide chứa slide nhóm để minh chứng phần tổng hợp và định dạng. Hai sơ đồ trong slide do Duy phụ trách.
+
+Phase 3
+- Q09_Q12.sql gồm Q09–Q12.
+- Trích schema gồm các view, chỉ mục và BR43–BR44 theo checklist phân công Phase 3.
+
+Phase 4 nếu nộp kèm
+- 03_Phase_4_Web_Demo_neu_nop_kem chứa mã Web, REST API và mô phỏng theo phần demo tích hợp trong slide.
+- Slide gốc còn ghi 30.533 dòng từ đợt trước. Báo cáo tích hợp ghi 42.074 dòng cho bộ dữ liệu hiện hành.
+
+Trich_schema_full.txt ghi dòng tương ứng trong schema_full.sql để đối chiếu. Chạy các truy vấn cá nhân trên CSDL đã dựng từ bộ dự án đầy đủ.
