@@ -1,0 +1,353 @@
+﻿--- DDL nền · Phần đầu đến định nghĩa bảng reservations | schema_full.sql, dòng 10–196 ---
+-- Enable PostgreSQL extensions for GiST exclusion constraints & UUIDs
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- -----------------------------------------------------------------------------
+-- 1. USER ACCOUNT HIERARCHY (EER Specialization: Overlapping, Partial - R01, R02)
+-- BR02: Overlapping roles allowed (a user can be both EV driver & Station operator).
+-- All primary keys are immutable surrogate keys (ON UPDATE RESTRICT).
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE users (
+    user_id VARCHAR(20) PRIMARY KEY,                    -- PK: Unique surrogate ID (e.g., 'USR-00001')
+    full_name VARCHAR(100) NOT NULL,                    -- Full legal name
+    email VARCHAR(100) NOT NULL UNIQUE,                 -- AK: Unique email address
+    phone_number VARCHAR(20) NOT NULL UNIQUE,           -- AK: Unique mobile number
+    password_hash VARCHAR(255) NOT NULL,                -- Argon2id / bcrypt salted hash
+    is_system_admin BOOLEAN NOT NULL DEFAULT FALSE,     -- Administrative privilege flag (BR01)
+    account_status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+        CHECK (account_status IN ('ACTIVE', 'SUSPENDED', 'PENDING_VERIFICATION')),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+CREATE TABLE ev_drivers (
+    user_id VARCHAR(20) PRIMARY KEY,                    -- PK, FK -> users(user_id) (R01)
+    driver_license_no VARCHAR(30) NOT NULL UNIQUE,      -- AK: Unique national driver license number
+    rfid_card_uid VARCHAR(50) UNIQUE,                   -- AK (Partial on IS NOT NULL): Physical RFID card UID (BR05)
+    wallet_balance NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (wallet_balance >= 0.00),
+    membership_tier VARCHAR(20) NOT NULL DEFAULT 'STANDARD'
+        CHECK (membership_tier IN ('STANDARD', 'SILVER', 'GOLD', 'PLATINUM')),
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE RESTRICT
+);
+
+CREATE TABLE station_operators (
+    user_id VARCHAR(20) PRIMARY KEY,                    -- PK, FK -> users(user_id) (R02)
+    employee_id VARCHAR(30) NOT NULL UNIQUE,            -- AK: Unique operator employee code (BR07)
+    certification_level VARCHAR(30) NOT NULL
+        CHECK (certification_level IN ('LEVEL_1_BASIC', 'LEVEL_2_HVAC_DC', 'MASTER_TECHNICIAN')),
+    assigned_zone VARCHAR(50) NOT NULL,                 -- Assigned operational district/zone
+    emergency_contact VARCHAR(20) NOT NULL,             -- 24/7 emergency hotline number
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE ON UPDATE RESTRICT
+);
+
+-- -----------------------------------------------------------------------------
+-- 2. VEHICLE HIERARCHY (EER Specialization: Disjoint, Total - R03, R04, R05)
+-- Total & Disjoint specialization enforced via Deferrable Constraint Triggers (ADR-003, BR08).
+-- Subtype foreign keys use DEFERRABLE INITIALLY DEFERRED to support atomic creation.
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE vehicles (
+    vehicle_id VARCHAR(20) PRIMARY KEY,                 -- PK: Unique vehicle identifier (e.g., 'VEH-00001')
+    owner_user_id VARCHAR(20) NOT NULL,                 -- FK -> users(user_id) (R03, BR09)
+    license_plate VARCHAR(20) NOT NULL UNIQUE,          -- AK: Unique national license plate (BR08)
+    brand VARCHAR(50) NOT NULL,                         -- Vehicle manufacturer
+    model VARCHAR(50) NOT NULL,                         -- Vehicle model name
+    vehicle_category VARCHAR(20) NOT NULL               -- Discriminator: ELECTRIC vs CONVENTIONAL (BR10)
+        CHECK (vehicle_category IN ('ELECTRIC', 'CONVENTIONAL')),
+    FOREIGN KEY (owner_user_id) REFERENCES users(user_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+CREATE TABLE electric_vehicles (
+    vehicle_id VARCHAR(20) PRIMARY KEY,                 -- PK, FK -> vehicles(vehicle_id) (R04)
+    battery_capacity_kwh NUMERIC(6, 2) NOT NULL CHECK (battery_capacity_kwh > 0),
+    max_ac_charge_kw NUMERIC(5, 2) NOT NULL DEFAULT 11.0 CHECK (max_ac_charge_kw > 0),
+    max_dc_charge_kw NUMERIC(6, 2) NOT NULL DEFAULT 50.0 CHECK (max_dc_charge_kw >= 0),
+    connector_port_type VARCHAR(20) NOT NULL
+        CHECK (connector_port_type IN ('CCS2', 'TYPE_2', 'CHADEMO', 'GB_T')),
+    FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE ON UPDATE RESTRICT DEFERRABLE INITIALLY DEFERRED
+);
+
+CREATE TABLE conventional_vehicles (
+    vehicle_id VARCHAR(20) PRIMARY KEY,                 -- PK, FK -> vehicles(vehicle_id) (R05)
+    fuel_type VARCHAR(20) NOT NULL CHECK (fuel_type IN ('GASOLINE', 'DIESEL', 'HYBRID')),
+    engine_displacement_cc INTEGER NOT NULL CHECK (engine_displacement_cc > 0),
+    FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE ON UPDATE RESTRICT DEFERRABLE INITIALLY DEFERRED
+);
+
+-- -----------------------------------------------------------------------------
+-- 3. CHARGING STATION & DYNAMIC TARIFF PLANS (R06)
+-- total_slots is omitted (computed dynamically via COUNT(parking_slots)).
+-- R06 uses ON DELETE RESTRICT to preserve historical station & tariff records.
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE charging_stations (
+    station_id VARCHAR(20) PRIMARY KEY,                 -- PK: Unique station identifier (e.g., 'STA-00001')
+    station_name VARCHAR(100) NOT NULL,                 -- Display name of charging facility
+    street_address VARCHAR(255) NOT NULL,               -- Street address
+    district VARCHAR(50) NOT NULL,                      -- Administrative district
+    city VARCHAR(50) NOT NULL DEFAULT 'Ho Chi Minh City',
+    latitude NUMERIC(10, 7) NOT NULL CHECK (latitude BETWEEN -90.0 AND 90.0),
+    longitude NUMERIC(10, 7) NOT NULL CHECK (longitude BETWEEN -180.0 AND 180.0),
+    operational_status VARCHAR(20) NOT NULL DEFAULT 'OFFLINE'
+        CHECK (operational_status IN ('ONLINE', 'OFFLINE', 'MAINTENANCE', 'RESTRICTED')),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL
+    -- Note: (latitude, longitude) is NOT a candidate key (descriptive physical coordinates)
+);
+
+CREATE TABLE tariff_plans (
+    tariff_id VARCHAR(20) PRIMARY KEY,                  -- PK: Unique tariff version ID (e.g., 'TAR-00001')
+    station_id VARCHAR(20) NOT NULL,                    -- FK -> charging_stations(station_id) (R06)
+    time_block_type VARCHAR(20) NOT NULL
+        CHECK (time_block_type IN ('PEAK_HOURS', 'OFF_PEAK_HOURS', 'NORMAL_HOURS')),
+    day_type VARCHAR(20) NOT NULL
+        CHECK (day_type IN ('WEEKDAY', 'WEEKEND', 'PUBLIC_HOLIDAY')),
+    start_hour TIME NOT NULL,                           -- Half-open interval start [start_hour, end_hour)
+    end_hour TIME NOT NULL,                             -- Half-open interval end (BR23, BR39)
+    rate_per_kwh NUMERIC(10, 2) NOT NULL CHECK (rate_per_kwh >= 0.00),
+    pure_parking_rate_per_hour NUMERIC(10, 2) NOT NULL CHECK (pure_parking_rate_per_hour >= 0.00),
+    idle_penalty_per_min NUMERIC(10, 2) NOT NULL DEFAULT 1000.00 CHECK (idle_penalty_per_min >= 0.00),
+    grace_period_minutes INTEGER NOT NULL DEFAULT 15 CHECK (grace_period_minutes >= 0),
+    effective_from DATE NOT NULL DEFAULT ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 1),
+    effective_to DATE NOT NULL DEFAULT '2099-12-31' CHECK (effective_to >= effective_from),
+    occupancy_used BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY (station_id) REFERENCES charging_stations(station_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT chk_tariff_hours CHECK (end_hour > start_hour),
+    -- BR39: Prevent overlapping tariff versions for the same (station_id, day_type) across effective dates and time blocks
+    CONSTRAINT excl_tariff_plans_no_overlap
+        EXCLUDE USING GIST (
+            station_id WITH =,
+            day_type WITH =,
+            daterange(effective_from, effective_to, '[]') WITH &&,
+            tsrange('2000-01-01'::timestamp + start_hour, '2000-01-01'::timestamp + end_hour, '[)') WITH &&
+        )
+);
+
+-- -----------------------------------------------------------------------------
+-- 4. PARKING SLOT HIERARCHY (EER Specialization: Disjoint, Total - R07, R08, R09)
+-- Conditional Participation (BR13): OFFLINE station >= 0 slots, ONLINE >= 1 slot.
+-- R07 uses ON DELETE RESTRICT to protect physical slot & session history.
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE parking_slots (
+    slot_id VARCHAR(20) PRIMARY KEY,                    -- PK: Unique slot identifier (e.g., 'SLT-00001')
+    station_id VARCHAR(20) NOT NULL,                    -- FK -> charging_stations(station_id) (R07, BR13)
+    slot_number VARCHAR(10) NOT NULL,                   -- Local bay number within station (BR14)
+    floor_level VARCHAR(10) NOT NULL DEFAULT 'G',       -- Floor level ('G', 'B1', 'B2')
+    slot_type VARCHAR(20) NOT NULL                      -- Discriminator: EV_CHARGING vs REGULAR_PARKING (BR16)
+        CHECK (slot_type IN ('EV_CHARGING', 'REGULAR_PARKING')),
+    ground_sensor_status VARCHAR(20) NOT NULL DEFAULT 'FREE'
+        CHECK (ground_sensor_status IN ('FREE', 'OCCUPIED', 'SENSOR_FAULT')),
+    base_hourly_rate NUMERIC(10, 2) NOT NULL DEFAULT 10000.00 CHECK (base_hourly_rate >= 0.00),
+    FOREIGN KEY (station_id) REFERENCES charging_stations(station_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    UNIQUE (station_id, slot_number)
+);
+
+CREATE TABLE ev_charging_slots (
+    slot_id VARCHAR(20) PRIMARY KEY,                    -- PK, FK -> parking_slots(slot_id) (R08)
+    charger_serial_no VARCHAR(50) NOT NULL UNIQUE,      -- AK: Unique hardware charger serial number (BR17)
+    connector_type VARCHAR(20) NOT NULL DEFAULT 'CCS2'
+        CHECK (connector_type IN ('CCS2', 'TYPE_2', 'CHADEMO', 'GB_T')),
+    max_power_kw NUMERIC(6, 2) NOT NULL DEFAULT 60.00 CHECK (max_power_kw > 0.00),
+    charger_tier VARCHAR(20) NOT NULL
+        CHECK (charger_tier IN ('AC_LEVEL_1', 'AC_LEVEL_2', 'DC_FAST', 'DC_ULTRA_FAST')),
+    plug_pilot_signal VARCHAR(20) NOT NULL DEFAULT 'UNPLUGGED'
+        CHECK (plug_pilot_signal IN ('UNPLUGGED', 'PLUGGED_IDLE', 'PLUGGED_CHARGING', 'PLUGGED_FULL', 'PILOT_FAULT')),
+    FOREIGN KEY (slot_id) REFERENCES parking_slots(slot_id) ON DELETE CASCADE ON UPDATE RESTRICT DEFERRABLE INITIALLY DEFERRED
+);
+
+CREATE TABLE regular_parking_slots (
+    slot_id VARCHAR(20) PRIMARY KEY,                    -- PK, FK -> parking_slots(slot_id) (R09)
+    is_covered BOOLEAN NOT NULL DEFAULT TRUE,
+    size_classification VARCHAR(20) NOT NULL DEFAULT 'STANDARD'
+        CHECK (size_classification IN ('COMPACT', 'STANDARD', 'LARGE_SUV', 'MOTORCYCLE')),
+    has_disabled_access BOOLEAN NOT NULL DEFAULT FALSE,
+    FOREIGN KEY (slot_id) REFERENCES parking_slots(slot_id) ON DELETE CASCADE ON UPDATE RESTRICT DEFERRABLE INITIALLY DEFERRED
+);
+
+-- -----------------------------------------------------------------------------
+-- 5. ADVANCE RESERVATIONS (Clean BCNF - R10, R11)
+-- user_id removed to eliminate transitive dependency booking_id -> vehicle_id -> owner_user_id.
+-- GiST Exclusion Constraint prevents temporal overlapping active bookings (BR22).
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE reservations (
+    booking_id VARCHAR(20) PRIMARY KEY,                 -- PK: Unique reservation ID (e.g., 'RSV-00001')
+    slot_id VARCHAR(20) NOT NULL,                       -- FK -> parking_slots(slot_id) (R10)
+    vehicle_id VARCHAR(20) NOT NULL,                    -- FK -> vehicles(vehicle_id) (R11)
+    scheduled_start TIMESTAMP WITH TIME ZONE NOT NULL,
+    scheduled_end TIMESTAMP WITH TIME ZONE NOT NULL,
+    actual_checkin TIMESTAMP WITH TIME ZONE,
+    actual_checkout TIMESTAMP WITH TIME ZONE,
+    booking_status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
+        CHECK (booking_status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'CANCELLED', 'NO_SHOW')),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    FOREIGN KEY (slot_id) REFERENCES parking_slots(slot_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT chk_reservation_time CHECK (scheduled_end > scheduled_start),
+    CONSTRAINT uq_reservation_booking_slot_vehicle UNIQUE (booking_id, slot_id, vehicle_id),
+
+--- DDL nền · Từ dòng đóng bảng reservations đến hết 16 bảng | schema_full.sql, dòng 202–280 ---
+);
+
+-- -----------------------------------------------------------------------------
+-- 6. PARKING SESSIONS & CHARGING SESSIONS (Dual-Mode 1:0..1 Architecture - R12–R15)
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE parking_sessions (
+    parking_session_id VARCHAR(20) PRIMARY KEY,         -- PK: Unique parking session ID (e.g., 'PKS-00001')
+    slot_id VARCHAR(20) NOT NULL,                       -- FK -> parking_slots(slot_id) (R12)
+    vehicle_id VARCHAR(20) NOT NULL,                    -- FK -> vehicles(vehicle_id) (R13)
+    booking_id VARCHAR(20) UNIQUE,                      -- R14 optional booking; slot and vehicle must also match
+    entry_time TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    exit_time TIMESTAMP WITH TIME ZONE,
+    session_type VARCHAR(20) NOT NULL DEFAULT 'PARKING_ONLY'
+        CHECK (session_type IN ('PARKING_ONLY', 'PARKING_AND_CHARGING')),
+    parking_fee NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (parking_fee >= 0.00),
+    FOREIGN KEY (slot_id) REFERENCES parking_slots(slot_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT fk_parking_session_reservation
+        FOREIGN KEY (booking_id, slot_id, vehicle_id)
+        REFERENCES reservations(booking_id, slot_id, vehicle_id)
+        ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT chk_parking_times CHECK (exit_time IS NULL OR exit_time >= entry_time)
+);
+
+CREATE TABLE charging_sessions (
+    charging_session_id VARCHAR(20) PRIMARY KEY,        -- PK: Unique charging session ID (e.g., 'CHG-00001')
+    parking_session_id VARCHAR(20) NOT NULL UNIQUE,     -- FK, AK -> parking_sessions(parking_session_id) (R15)
+    plug_connected_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    plug_disconnected_at TIMESTAMP WITH TIME ZONE,
+    charging_started_at TIMESTAMP WITH TIME ZONE,
+    charging_completed_at TIMESTAMP WITH TIME ZONE,
+    meter_start_kwh NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CHECK (meter_start_kwh >= 0.00),
+    meter_end_kwh NUMERIC(10, 2) CHECK (meter_end_kwh >= meter_start_kwh),
+    start_soc_pct INTEGER NOT NULL CHECK (start_soc_pct BETWEEN 0 AND 100),
+    end_soc_pct INTEGER CHECK (end_soc_pct BETWEEN start_soc_pct AND 100),
+    idle_penalty_fee NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (idle_penalty_fee >= 0.00),
+    charging_status VARCHAR(20) NOT NULL DEFAULT 'CHARGING'
+        CHECK (charging_status IN ('CHARGING', 'COMPLETED_FULL', 'UNPLUGGED', 'OVERSTAY_IDLE')),
+    FOREIGN KEY (parking_session_id) REFERENCES parking_sessions(parking_session_id) ON DELETE CASCADE ON UPDATE RESTRICT,
+    CONSTRAINT chk_charging_times CHECK (plug_disconnected_at IS NULL OR plug_disconnected_at >= plug_connected_at)
+);
+
+-- -----------------------------------------------------------------------------
+-- 7. CHARGING BILLING DETAILS (Pure BCNF Time-of-Use Segments - R16, R17)
+-- Retains tariff_id (immutable version) and energy_kwh. Segment amount is projected.
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE charging_billing_details (
+    detail_id VARCHAR(20) PRIMARY KEY,                  -- PK: Unique billing detail ID (e.g., 'CBD-00001')
+    charging_session_id VARCHAR(20) NOT NULL,           -- FK -> charging_sessions(charging_session_id) (R16)
+    tariff_id VARCHAR(20) NOT NULL,                     -- FK -> tariff_plans(tariff_id) (R17, BR25, BR40)
+    period_start TIMESTAMP WITH TIME ZONE NOT NULL,
+    period_end TIMESTAMP WITH TIME ZONE NOT NULL,
+    energy_kwh NUMERIC(8, 2) NOT NULL CHECK (energy_kwh >= 0.00),
+    FOREIGN KEY (charging_session_id) REFERENCES charging_sessions(charging_session_id) ON DELETE CASCADE ON UPDATE RESTRICT,
+    FOREIGN KEY (tariff_id) REFERENCES tariff_plans(tariff_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT chk_billing_period CHECK (period_end > period_start)
+);
+
+-- -----------------------------------------------------------------------------
+-- 8. BILLING INVOICES (Strict Pure BCNF: Transaction & Payment Settlement - R18)
+-- BR43: settled_total is an atomic snapshot validated upon issuance to match total payable.
+-- Cannot issue an invoice for an active parking session (exit_time IS NULL).
+-- Financial breakdown & VAT 10% are projected via v_billing_invoices_summary.
+-- -----------------------------------------------------------------------------
+
+CREATE TABLE billing_invoices (
+    invoice_id VARCHAR(20) PRIMARY KEY,                 -- PK: Unique invoice ID (e.g., 'INV-00001')
+    parking_session_id VARCHAR(20) NOT NULL UNIQUE,     -- FK, AK -> parking_sessions(parking_session_id) (R18)
+    payment_status VARCHAR(20) NOT NULL DEFAULT 'UNPAID'
+        CHECK (payment_status IN ('UNPAID', 'PAID', 'REFUNDED', 'FAILED')),
+    payment_gateway VARCHAR(30) NOT NULL DEFAULT 'WALLET'
+        CHECK (payment_gateway IN ('WALLET', 'RFID_PREPAID', 'VNPAY', 'MOMO', 'CREDIT_CARD')),
+    issued_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    paid_at TIMESTAMP WITH TIME ZONE,
+    settled_total NUMERIC(12, 2) NOT NULL DEFAULT 0.00 CHECK (settled_total >= 0.00),
+    FOREIGN KEY (parking_session_id) REFERENCES parking_sessions(parking_session_id) ON DELETE RESTRICT ON UPDATE RESTRICT
+);
+
+--- BR25 và BR13 · Khóa biểu giá đã dùng và điều kiện trạm ONLINE | schema_full.sql, dòng 466–547 ---
+-- 10.3b Trigger: Lock Used Dynamic Tariff Version (BR25, BR40)
+CREATE OR REPLACE FUNCTION fn_lock_used_tariff_version()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        IF OLD.occupancy_used OR EXISTS (SELECT 1 FROM charging_billing_details WHERE tariff_id = OLD.tariff_id) THEN
+            RAISE EXCEPTION 'BR25 Violation: Cannot delete tariff plan (%) used in historical billing.', OLD.tariff_id;
+        END IF;
+        RETURN OLD;
+    ELSIF TG_OP = 'UPDATE' THEN
+        IF OLD.occupancy_used AND NOT NEW.occupancy_used THEN
+            RAISE EXCEPTION 'BR25 Violation: Cannot clear occupancy use of tariff plan (%).', OLD.tariff_id;
+        END IF;
+        IF OLD.occupancy_used OR NEW.occupancy_used OR EXISTS (SELECT 1 FROM charging_billing_details WHERE tariff_id = OLD.tariff_id) THEN
+            IF NEW.tariff_id <> OLD.tariff_id
+               OR NEW.station_id <> OLD.station_id
+               OR NEW.day_type <> OLD.day_type
+               OR NEW.time_block_type <> OLD.time_block_type
+               OR NEW.start_hour <> OLD.start_hour
+               OR NEW.end_hour <> OLD.end_hour
+               OR NEW.rate_per_kwh <> OLD.rate_per_kwh
+               OR NEW.pure_parking_rate_per_hour <> OLD.pure_parking_rate_per_hour
+               OR NEW.idle_penalty_per_min <> OLD.idle_penalty_per_min
+               OR NEW.grace_period_minutes <> OLD.grace_period_minutes
+               OR NEW.effective_from <> OLD.effective_from
+               OR NEW.effective_to <> OLD.effective_to THEN
+                RAISE EXCEPTION 'BR25/BR40 Violation: Financial parameters and effective dates of used tariff plan (%) are immutable.', OLD.tariff_id;
+            END IF;
+        END IF;
+        RETURN NEW;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_lock_used_tariff_version
+BEFORE UPDATE OR DELETE
+ON tariff_plans
+FOR EACH ROW
+EXECUTE FUNCTION fn_lock_used_tariff_version();
+
+-- 10.4 Trigger: Enforce Conditional Participation for ONLINE Charging Stations (BR13)
+CREATE OR REPLACE FUNCTION fn_enforce_online_station_participation()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_slot_count INTEGER;
+    v_st_id VARCHAR(20);
+BEGIN
+    IF TG_TABLE_NAME = 'charging_stations' THEN
+        IF NEW.operational_status = 'ONLINE' THEN
+            SELECT COUNT(*) INTO v_slot_count FROM parking_slots WHERE station_id = NEW.station_id;
+            IF v_slot_count < 1 THEN
+                RAISE EXCEPTION 'BR13 Violation: Charging station (%) cannot transition to ONLINE with 0 parking slots (must have >= 1 slot).', NEW.station_id;
+            END IF;
+        END IF;
+        RETURN NEW;
+    ELSIF TG_TABLE_NAME = 'parking_slots' THEN
+        v_st_id := OLD.station_id;
+        IF (SELECT operational_status FROM charging_stations WHERE station_id = v_st_id) = 'ONLINE' THEN
+            SELECT COUNT(*) INTO v_slot_count FROM parking_slots WHERE station_id = v_st_id AND slot_id <> OLD.slot_id;
+            IF v_slot_count < 1 THEN
+                RAISE EXCEPTION 'BR13 Violation: Cannot delete or reassign last parking slot (%) from an ONLINE station (%).', OLD.slot_id, v_st_id;
+            END IF;
+        END IF;
+        IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+        RETURN NEW;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_enforce_online_station_status
+BEFORE INSERT OR UPDATE OF operational_status
+ON charging_stations
+FOR EACH ROW
+EXECUTE FUNCTION fn_enforce_online_station_participation();
+
+CREATE TRIGGER trg_enforce_online_station_slots
+BEFORE DELETE OR UPDATE OF station_id
+ON parking_slots
+FOR EACH ROW
+EXECUTE FUNCTION fn_enforce_online_station_participation();
