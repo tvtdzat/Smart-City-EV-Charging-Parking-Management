@@ -1,4 +1,6 @@
--- Phan truy van Q05-Q08; trich tu phase3_complex_queries.sql
+-- =================================================================------------
+-- PART 2: PHẠM KHÁNH DUY (n24dece066) - QUERIES Q05 TO Q08
+-- =================================================================------------
 
 -- [Q05 - LEFT JOIN + Conditional Aggregation + BR13 Station Capacity Audit]
 -- Business Question: Generate a complete infrastructure report for all stations (including OFFLINE stations with 0 slots),
@@ -89,3 +91,4 @@ FROM tariff_plans tp
 LEFT JOIN charging_billing_details cbd ON tp.tariff_id = cbd.tariff_id
 GROUP BY tp.tariff_id, tp.station_id, tp.time_block_type, tp.start_hour, tp.end_hour, tp.rate_per_kwh
 ORDER BY referenced_segment_count DESC, tp.tariff_id ASC;
+

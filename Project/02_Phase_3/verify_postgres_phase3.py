@@ -384,7 +384,9 @@ def linked_data_cases(conn, token, vehicle):
         expect_error(conn, "CTR01 changed parking session", "23503",
                      "UPDATE parking_sessions SET vehicle_id = %s WHERE parking_session_id = %s",
                      (other_vehicle, parking), constraint="fk_parking_session_reservation")
-        expect_error(conn, "CTR01 changed booking", "23503",
+        # PostgreSQL 18 reports RESTRICT separately from other foreign-key violations.
+        restrict_state = "23001" if conn.info.server_version >= 180000 else "23503"
+        expect_error(conn, "CTR01 changed booking", restrict_state,
                      "UPDATE reservations SET vehicle_id = %s WHERE booking_id = %s",
                      (other_vehicle, booking), constraint="fk_parking_session_reservation")
         expect_error(conn, "ADR-003 vehicle type", "P0001",
