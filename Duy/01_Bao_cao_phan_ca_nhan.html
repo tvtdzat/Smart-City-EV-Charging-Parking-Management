@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phần báo cáo cá nhân</title>
+<style>
+body { max-width: 980px; margin: 0 auto; padding: 24px 18px; color: #202124; font: 16px/1.5 system-ui,sans-serif; }
+h1 { line-height: 1.2; }
+h2 { border-top: 1px solid #c5cbd2; padding-top: 1em; }
+h2,h3,h4 { break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin-block: 1em; font-size: .9em; }
+th,td { padding: .45em; border: 1px solid #afb8c1; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { background: #eef1f4; }
+figure { margin: 0 auto; text-align: center; }
+img { max-width: 100%; height: auto; }
+@media print { body { padding: 0; font-size: 10pt; } tr { break-inside: avoid; } img { max-height: 225mm; } }
+</style>
+</head>
+<body>
+<header>
+<h1>Phần báo cáo cá nhân</h1>
+<p><strong>Phạm Khánh Duy · N24DECE066 · Nhóm 01</strong></p>
+<p>Đồ án Cơ sở dữ liệu Smart City EV. Tỷ lệ Phase 1–2 theo bảng phân công trong báo cáo nền tảng là 40%.</p>
+<p>Trích từ Hi/docs/project.docx. Các mục giữ số thứ tự của báo cáo nhóm.</p>
+</header>
+<main>
+<h3>3.2 Sơ đồ Thực thể Mở rộng EER Conceptual (Hình 1 - Chuyên biệt hóa Chồng lấn o, partial)</h3>
+<figure><img src="diagrams/eer_diagram_portrait.png" alt="Sơ đồ EER khái niệm"></figure>
+<p>Hình 1: Sơ đồ Thực thể Mở rộng (EER Conceptual Diagram) trình bày theo khổ dọc A4 (tệp vector gốc: eer_diagram_portrait.svg).</p>
+<h3>3.3 Lược đồ Quan hệ Logic chuẩn Crow&#x27;s Foot (Hình 2 - 16 Bảng Sạch Chuẩn Hóa BCNF)</h3>
+<figure><img src="diagrams/relational_schema_portrait.png" alt="Lược đồ quan hệ Crow’s Foot"></figure>
+<p>Hình 2: Lược đồ Quan hệ Logic chuẩn Crow&#x27;s Foot 16 bảng BCNF trình bày theo khổ dọc A4 (tệp vector gốc: relational_schema_portrait.svg).</p>
+<h2>5. CHỨNG MINH HÌNH THỨC CHUẨN HÓA TOÁN HỌC (1NF → 2NF → 3NF → BCNF)</h2>
+<p>Theo lý thuyết chuẩn hóa CSDL hình thức (Elmasri &amp; Navathe Chương 14 &amp; Slide INT1313 Bài 09–10):</p>
+<p>Định nghĩa Chuẩn Boyce-Codd (BCNF):</p>
+<p>Một lược đồ quan hệ R đạt chuẩn Boyce-Codd Normal Form (BCNF) khi và chỉ khi: Với mọi phụ thuộc hàm không tầm thường X -&gt; Y thỏa mãn trên R, thì X bắt buộc phải là một Siêu khóa (Superkey) của R.</p>
+<h3>5.1 Cơ sở Thiết kế Tránh Lặp Dữ liệu Liên bảng &amp; Phân rã Thuộc tính (Tách biệt khỏi Chứng minh BCNF Nội tại)</h3>
+<p>Nguyên tắc phân tách học thuật (Elmasri &amp; Navathe, Chương 14–15): Phụ thuộc hàm X -&gt; Y dùng để kiểm tra chuẩn BCNF của một quan hệ R chỉ được xét trên tập thuộc tính hiện có bên trong chính quan hệ R đó. Mọi chuỗi suy diễn đi qua bảng khác (ví dụ qua JOIN vehicles) là cơ sở thiết kế chống lặp dữ liệu liên bảng, không phải phụ thuộc hàm nội tại của bảng đích sau khi đã chuẩn hóa.</p>
+<p>1. Cơ sở Thiết kế Tránh Lặp Chủ sở hữu &amp; Vị trí Ô đỗ Xuyên bảng (Cross-table Anti-Redundancy):</p>
+<p>Trong reservations, parking_sessions và billing_invoices, nhóm cố ý KHÔNG lưu cột user_id; chủ xe được truy xuất thông qua phép JOIN với vehicles(owner_user_id). Ở trạng thái hiện tại, booking_id -&gt; vehicle_id -&gt; (JOIN vehicles) -&gt; owner_user_id là đường dẫn tham chiếu liên bảng, KHÔNG phải FD nội tại của reservations (vì owner_user_id không nằm trong reservations). Lý do thiết kế là để phòng ngừa kịch bản phản chứng: nếu lưu lặp user_id ngay trong reservations thì sẽ phát sinh phụ thuộc bắc cầu nội tại (vehicle_id -&gt; user_id với vehicle_id không phải siêu khóa), phá vỡ 3NF/BCNF và gây dị thường cập nhật khi xe sang tên đổi chủ. Tương tự, charging_sessions không lưu lặp slot_id mà truy xuất qua parking_sessions(slot_id) để giữ duy nhất một nguồn sự thật.</p>
+<p>2. Phân rã Biểu phí Động (BCNF / 1NF Decomposition via charging_billing_details):</p>
+<p>Một phiên sạc kéo dài qua nhiều khung giờ Time-of-Use (ToU) có thể áp dụng nhiều đơn giá khác nhau, không thể gắn một cột đơn giá rate_per_kwh đơn lẻ vào charging_sessions. Nhóm phân rã tách bảng thứ 16 charging_billing_details (quan hệ 1:N) để mỗi dòng gắn với một phân đoạn [period_start, period_end) và đúng một tariff_id bất biến.</p>
+<p>3. Loại bỏ Thuộc tính Dẫn xuất Dư thừa (Derived Attribute Elimination):</p>
+<p>Các cột dẫn xuất như charging_stations.total_slots, parking_sessions.total_parking_duration_min, charging_sessions.total_energy_kwh và charging_sessions.energy_fee được loại bỏ khỏi bảng cơ sở (tính động bằng SQL/Projection View) để triệt tiêu nguy cơ bất đồng bộ và dị thường cập nhật.</p>
+<h3>5.2 Đảm bảo Chuẩn BCNF Tuyệt đối cho Toàn bộ 16 Bảng thông qua Khung nhìn Cơ sở Dữ liệu (Projection Views)</h3>
+<p>Để đáp ứng yêu cầu khắt khe về mặt lý thuyết chuẩn hóa học thuật (100% Strict Pure BCNF cho toàn bộ 16 bảng quan hệ), hệ thống đã tách triệt để toàn bộ các thuộc tính dẫn xuất tính toán ra khỏi các bảng cơ sở:</p>
+<p>1. Bảng charging_billing_details loại bỏ cả cột amount lẫn cột dư thừa applied_rate_per_kwh, chỉ lưu trữ khóa ngoại tariff_id, khoảng thời gian phân đoạn [period_start, period_end) và sản lượng điện energy_kwh. Đơn giá lịch sử được bảo toàn nhờ tính bất biến (Immutability) của phiên bản biểu phí tariff_plans đã tham chiếu (BR39, BR40), còn thành tiền phân đoạn ROUND(energy_kwh * rate_per_kwh, 2) VND được tính động qua Khung nhìn (View) v_charging_billing_details_amount;</p>
+<p>2. Bảng billing_invoices loại bỏ các cột dẫn xuất thành phần chi phí và thuế (energy_charge, parking_charge, idle_penalty_charge, vat_amount), chỉ lưu trữ khóa ngoại, trạng thái thanh toán và snapshot tổng tiền quyết toán bất biến settled_total chốt tại thời điểm phát hành issued_at (BR43). Toàn bộ phép tính thành phần và kiểm đối total_payable được thực thi qua Khung nhìn (View) v_billing_invoices_summary.</p>
+<h3>5.3 Bảng Đặc tả Hình thức &amp; Chứng minh BCNF Cho Toàn Bộ 16 Bảng</h3>
+<p>Tất cả 16 bảng đều thỏa 1NF (thuộc tính nguyên tử) và tiêu chuẩn BCNF (mọi phụ thuộc hàm nội tại không tầm thường X → Y đều có X là Siêu khóa). Bảng dưới đây tóm tắt tập Khóa ứng viên (CK), Phụ thuộc hàm chính và kiểm tra điều kiện BCNF cho từng bảng:</p>
+<table><thead><tr><th scope="col">Bảng quan hệ</th><th scope="col">Khóa ứng viên (CK)</th><th scope="col">Phụ thuộc hàm chính (FDs)</th><th scope="col">Kiểm tra điều kiện BCNF</th></tr></thead><tbody><tr><td>1. users</td><td>{user_id}, {email}, {phone_number}</td><td>CK → full_name, password_hash, is_system_admin, account_status, created_at</td><td>3 định thức đều là CK; không có FD phi khóa.</td></tr><tr><td>2. ev_drivers</td><td>{user_id}, {driver_license_no}, {rfid_card_uid}*</td><td>CK → wallet_balance, membership_tier</td><td>Mọi định thức là CK (rfid duy nhất khi NOT NULL); số dư và hạng độc lập.</td></tr><tr><td>3. station_operators</td><td>{user_id}, {employee_id}</td><td>CK → certification_level, assigned_zone, emergency_contact</td><td>Cả 2 định thức là CK; các thuộc tính phi khóa độc lập nhau.</td></tr><tr><td>4. vehicles</td><td>{vehicle_id}, {license_plate}</td><td>CK → owner_user_id, brand, model, vehicle_category</td><td>Không có FD phi khóa (model không xác định duy nhất brand/category).</td></tr><tr><td>5. electric_vehicles</td><td>{vehicle_id}</td><td>vehicle_id → battery_capacity_kwh, max_ac/dc_charge_kw, connector_port_type</td><td>Định thức duy nhất là PK; các thông số kỹ thuật độc lập nhau.</td></tr><tr><td>6. conventional_vehicles</td><td>{vehicle_id}</td><td>vehicle_id → fuel_type, engine_displacement_cc</td><td>Định thức duy nhất là PK; loại nhiên liệu không xác định dung tích xi-lanh.</td></tr><tr><td>7. charging_stations</td><td>{station_id}</td><td>station_id → station_name, address, district, city, lat, lon, operational_status, created_at</td><td>Đã bỏ cột dẫn xuất total_slots; (lat, lon) không sinh FD nội bảng.</td></tr><tr><td>8. tariff_plans</td><td>{tariff_id}</td><td>tariff_id → station_id, time_block_type, day_type, start/end_hour, rates, grace_period, effective_from..to, occupancy_used</td><td>Các tham số giá/ân hạn độc lập theo khung giờ (BR38); GiST chống chồng lấn (BR39).</td></tr><tr><td>9. parking_slots</td><td>{slot_id}, {station_id, slot_number}</td><td>CK → floor_level, slot_type, ground_sensor_status, base_hourly_rate</td><td>Cả 2 định thức là siêu khóa; không có phụ thuộc bộ phận hay bắc cầu.</td></tr><tr><td>10. ev_charging_slots</td><td>{slot_id}, {charger_serial_no}</td><td>CK → connector_type, max_power_kw, charger_tier, plug_pilot_signal</td><td>Cả 2 định thức là CK; chuẩn cổng không xác định công suất hay tín hiệu pilot.</td></tr><tr><td>11. regular_parking_slots</td><td>{slot_id}</td><td>slot_id → is_covered, size_classification, has_disabled_access</td><td>Định thức duy nhất là PK; 3 đặc tính vật lý độc lập nhau.</td></tr><tr><td>12. reservations</td><td>{booking_id}</td><td>booking_id → slot_id, vehicle_id, scheduled_start/end, actual_checkin/out, booking_status, created_at</td><td>Không lưu lặp user_id; chống trùng lịch bằng GiST (BR22).</td></tr><tr><td>13. parking_sessions</td><td>{parking_session_id}, {booking_id}*</td><td>CK → slot_id, vehicle_id, entry/exit_time, session_type, parking_fee</td><td>Bỏ user_id và duration dẫn xuất; parking_fee là snapshot chốt phiên (BR42).</td></tr><tr><td>14. charging_sessions</td><td>{charging_session_id}, {parking_session_id}</td><td>CK → plug/charge timestamps, meter_start/end_kwh, start/end_soc_pct, idle_penalty_fee, charging_status</td><td>Quan hệ 1:0..1 nên 2 khóa đều là CK; tổng kWh tính động qua View.</td></tr><tr><td>15. charging_billing_details</td><td>{detail_id}</td><td>detail_id → charging_session_id, tariff_id, period_start/end, energy_kwh</td><td>Bỏ applied_rate_per_kwh và amount (tính qua View BR40); tariff_id bất biến (BR39).</td></tr><tr><td>16. billing_invoices</td><td>{invoice_id}, {parking_session_id}</td><td>CK → payment_status, payment_gateway, issued_at, paid_at, settled_total</td><td>Tách chi tiết cước &amp; VAT 10% sang View; settled_total là snapshot bất biến (BR43–BR44).</td></tr></tbody></table>
+</main>
+</body>
+</html>
