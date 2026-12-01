@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart City EV — Hệ thống Đỗ xe &amp; Sạc Xe điện Thông minh</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; }
+    .hidden { display: none !important; }
+
+    /* HEADER — CENTERED TITLE */
+    header { background: linear-gradient(135deg, #0f172a, #1e3a8a, #2563eb); color: #fff; padding: 14px 24px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.16); }
+    .header-center { text-align: center; }
+    header h1 { margin: 0; font-size: 19px; letter-spacing: 0.2px; }
+    .header-right { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
+    @media (max-width: 900px) {
+      header { grid-template-columns: 1fr; text-align: center; }
+      .header-right { justify-content: center; }
+    }
+    .header-right a, .btn-top { color: #fff; background: rgba(255,255,255,0.14); text-decoration: none; font-weight: 600; font-size: 12.5px; border: 1px solid rgba(255,255,255,0.35); padding: 7px 12px; border-radius: 7px; cursor: pointer; }
+    .header-right a:hover, .btn-top:hover { background: rgba(255,255,255,0.26); }
+    .btn-demo-on { background: #f59e0b !important; border-color: #fde047 !important; color: #0f172a !important; }
+    .btn-logout { background: #dc2626 !important; border-color: #f87171 !important; }
+    .btn-logout:hover { background: #b91c1c !important; }
+
+    /* DEMO / DEFENSE MODE VISIBILITY */
+    .tech-only { display: none !important; }
+    body.demo-mode .tech-only { display: initial !important; }
+    body.demo-mode div.tech-only, body.demo-mode p.tech-only { display: block !important; }
+    body.demo-mode span.tech-only { display: inline !important; }
+    body.demo-mode a.tech-only { display: inline-block !important; }
+    body.demo-mode .auth-wrap { max-width: 1040px; grid-template-columns: 1.02fr 0.98fr; }
+
+    /* AUTH SCREEN */
+    .auth-wrap { max-width: 520px; margin: 32px auto; padding: 0 18px; display: grid; grid-template-columns: 1fr; gap: 22px; align-items: start; }
+    @media (max-width: 860px) { body.demo-mode .auth-wrap, .auth-wrap { grid-template-columns: 1fr; max-width: 560px; } }
+    .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 4px 14px rgba(15,23,42,0.08); border: 1px solid #e2e8f0; }
+    .card h2 { margin: 0 0 14px 0; font-size: 16.5px; color: #1e3a8a; border-bottom: 2px solid #dbeafe; padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .tab-row { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab-btn { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 13.5px; white-space: nowrap; }
+    .tab-btn.active { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+    .field input, .field select { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; background: #fff; color: #0f172a; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 720px) { .field-grid, .field-grid-3 { grid-template-columns: 1fr; } }
+
+    .pw-wrap { position: relative; display: flex; align-items: center; }
+    .pw-wrap input { padding-right: 38px; }
+    .pw-eye { position: absolute; right: 8px; background: none; border: none; cursor: pointer; font-size: 15px; color: #475569; padding: 4px; line-height: 1; }
+    .pw-eye:hover { color: #1e3a8a; }
+
+    .btn { background: #2563eb; color: #fff; border: none; padding: 9px 16px; border-radius: 7px; font-weight: 700; cursor: pointer; font-size: 13px; transition: 0.15s; }
+    .btn:hover { background: #1d4ed8; }
+    .btn-green { background: #16a34a; } .btn-green:hover { background: #15803d; }
+    .btn-red { background: #dc2626; } .btn-red:hover { background: #b91c1c; }
+    .btn-amber { background: #d97706; } .btn-amber:hover { background: #b45309; }
+    .btn-outline { background: #f8fafc; color: #1e3a8a; border: 1px solid #93c5fd; } .btn-outline:hover { background: #dbeafe; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-full { width: 100%; padding: 11px; font-size: 14px; }
+
+    .quick-role { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; padding: 11px 13px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #f8fafc; cursor: pointer; margin-bottom: 10px; transition: 0.15s; }
+    .quick-role:hover { border-color: #2563eb; background: #eff6ff; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(37,99,235,0.12); }
+    .quick-role .qr-left { display: flex; align-items: center; gap: 11px; flex: 1; }
+    .quick-role .qr-icon { font-size: 22px; flex-shrink: 0; }
+    .quick-role .qr-title { font-weight: 800; color: #1e3a8a; font-size: 13.5px; }
+    .quick-role .qr-desc { font-size: 12px; color: #334155; margin-top: 2px; line-height: 1.35; }
+    .quick-role .qr-cta { flex-shrink: 0; background: #2563eb; color: #fff; font-size: 11.5px; font-weight: 700; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+    .quick-role:hover .qr-cta { background: #1d4ed8; }
+
+    .choice-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .choice-card { padding: 10px; border-radius: 8px; border: 2px solid #cbd5e1; background: #f8fafc; cursor: pointer; text-align: center; font-weight: 700; font-size: 13px; color: #334155; }
+    .choice-card.selected { border-color: #2563eb; background: #dbeafe; color: #1e3a8a; }
+
+    /* MAIN APP */
+    .app-wrap { max-width: 1360px; margin: 18px auto; padding: 0 18px 40px 18px; }
+    .role-nav { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; justify-content: space-between; background: #fff; padding: 12px 16px; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 6px rgba(15,23,42,0.05); }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-tab { padding: 9px 16px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-weight: 700; cursor: pointer; font-size: 13.5px; }
+    .nav-tab.active { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+    .user-pill { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+    .badge { padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 700; display: inline-block; }
+    .b-blue { background: #dbeafe; color: #1e40af; }
+    .b-green, .ONLINE, .PAID, .COMPLETED, .CONFIRMED, .FREE { background: #dcfce7; color: #166534; }
+    .b-amber, .OFFLINE, .UNPAID, .PENDING, .OCCUPIED, .MAINTENANCE { background: #fef3c7; color: #92400e; }
+    .b-red, .CANCELLED, .FAILED, .SENSOR_FAULT { background: #fee2e2; color: #991b1b; }
+    .b-purple { background: #f3e8ff; color: #6b21a8; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    @media (max-width: 960px) { .grid-2, .kpi-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card { background: #fff; border-radius: 10px; padding: 15px 18px; border-left: 5px solid #2563eb; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
+    .kpi-label { font-size: 11.5px; font-weight: 700; color: #475569; text-transform: uppercase; }
+    .kpi-val { font-size: 23px; font-weight: 800; color: #1e3a8a; margin-top: 5px; }
+    .kpi-sub { font-size: 11.5px; color: #059669; font-weight: 600; margin-top: 3px; }
+
+    /* CLICKABLE SLOT GRID */
+    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px; margin: 10px 0 14px 0; max-height: 320px; overflow-y: auto; padding: 2px; }
+    .slot-card { border: 2px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; cursor: pointer; background: #fff; transition: 0.15s; }
+    .slot-card:hover { border-color: #2563eb; background: #f8fafc; }
+    .slot-card.ev { border-left: 5px solid #2563eb; }
+    .slot-card.reg { border-left: 5px solid #64748b; }
+    .slot-card.locked-ice { border-color: #fca5a5; background: #fef2f2; opacity: 0.85; }
+    .slot-card.locked-ice:hover { border-color: #dc2626; background: #fee2e2; }
+    .slot-card.conflict { border-color: #fdba74; background: #fff7ed; opacity: 0.72; }
+    .slot-card.booked-by-you { border-color: #86efac; background: #f0fdf4; }
+    .slot-card.selected { border-color: #16a34a; background: #dcfce7; box-shadow: 0 0 0 3px rgba(22,163,74,0.2); opacity: 1; }
+    .slot-card.locked-ice.selected { border-color: #dc2626; background: #fee2e2; box-shadow: 0 0 0 3px rgba(220,38,38,0.2); }
+    .slot-num { font-weight: 800; font-size: 13.5px; color: #0f172a; display: flex; justify-content: space-between; align-items: center; }
+    .slot-meta { font-size: 11.5px; color: #334155; margin-top: 4px; line-height: 1.4; }
+
+    .hint-text { font-size: 11.5px; color: #475569; margin-top: 4px; }
+    .input-group { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+    .input-group input { flex: 1; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 13.5px; font-weight: 700; color: #0f172a; }
+
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .chip { padding: 5px 10px; border-radius: 16px; border: 1px solid #93c5fd; background: #eff6ff; color: #1e40af; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .chip:hover, .chip.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+
+    .loyalty-box { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 10px 12px; margin: 10px 0; font-size: 12.5px; color: #3b0764; }
+    .alert { padding: 11px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; margin-top: 10px; display: none; }
+    .alert.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .alert.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .field-error { display: block; color: #991b1b; margin-top: 4px; font-size: 12px; }
+    .field [aria-invalid="true"] { border-color: #dc2626; }
+    #bkResult { margin-top: 12px; padding: 14px 16px; border-radius: 8px; }
+    #bkResult.result-ok { background: #dcfce7; color: #14532d; border: 1px solid #86efac; }
+    #bkResult.result-error { background: #fee2e2; color: #7f1d1d; border: 1px solid #fca5a5; }
+    #bkResult strong { display: block; font-size: 15px; }
+    #bkResultDetail { margin: 5px 0 8px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: #1e293b; font-weight: 700; position: sticky; top: 0; z-index: 1; }
+    .table-scroll { max-height: 320px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
+    pre.sql-box { background: #0f172a; color: #38bdf8; padding: 12px 14px; border-radius: 8px; font-size: 12px; overflow-x: auto; margin: 10px 0; font-family: Consolas, monospace; }
+
+    /* SPACIOUS STATION DETAIL MODAL */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.58); backdrop-filter: blur(3px); z-index: 999; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal-panel { background: #fff; width: min(1180px, 95vw); max-height: 90vh; overflow-y: auto; border-radius: 14px; padding: 24px 26px; box-shadow: 0 20px 50px rgba(15,23,42,0.35); border: 1.5px solid #93c5fd; }
+  </style>
+</head>
+<body>
+  <header>
+    <div></div>
+    <div class="header-center">
+      <h1>⚡ Smart City EV — Hệ thống Đỗ xe &amp; Sạc Xe điện Thông minh</h1>
+    </div>
+    <div class="header-right">
+      <button id="btnDemoMode" class="btn-top" onclick="toggleDemoMode()" title="Hiện hoặc ẩn tài khoản mẫu và ghi chú bảo vệ">🎓 Chế độ Bảo vệ: TẮT</button>
+      <button id="btnLogout" class="btn-top btn-logout hidden" onclick="logout()">🚪 Đăng xuất</button>
+    </div>
+  </header>
+
+  <!-- ==================== 1. AUTH SCREEN ==================== -->
+  <div id="authScreen" class="auth-wrap">
+    <div class="card">
+      <div class="tab-row">
+        <button id="tabLoginBtn" class="tab-btn active" onclick="switchAuthTab('login')">🔐 Đăng nhập</button>
+        <button id="tabRegBtn" class="tab-btn" onclick="switchAuthTab('register')">📝 Đăng ký</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="loginPane">
+        <div class="field">
+          <label>Email tài khoản</label>
+          <input id="login_email" type="email" value="" placeholder="Nhập email của bạn" />
+        </div>
+        <div class="field">
+          <label>Mật khẩu <span class="tech-only" style="font-weight:500;color:#475569;">(tài khoản mẫu: <code>123456</code>)</span></label>
+          <div class="pw-wrap">
+            <input id="login_pass" type="password" value="" placeholder="Nhập mật khẩu" />
+            <button type="button" class="pw-eye" onclick="togglePw('login_pass', this)" title="Hiện / Ẩn mật khẩu">👁️</button>
+          </div>
+        </div>
+        <button class="btn btn-full" onclick="doLogin()">Đăng nhập vào Hệ thống</button>
+        <div style="margin-top:12px;font-size:12.5px;color:#334155;text-align:center;">
+          Chưa có tài khoản? <a href="javascript:void(0)" onclick="switchAuthTab('register')" style="color:#2563eb;font-weight:700;text-decoration:none;">Ấn Đăng ký</a>
+        </div>
+        <div id="loginAlert" class="alert"></div>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="registerPane" class="hidden">
+        <div class="field-grid">
+          <div class="field">
+            <label>Họ và tên *</label>
+            <input id="reg_name" maxlength="80" autocomplete="name" placeholder="VD: Nguyễn Minh Khoa" oninput="sanitizeNameInput(this, event)" onblur="validateNameInput(this)" />
+          </div>
+          <div class="field">
+            <label>Số điện thoại *</label>
+            <input id="reg_phone" type="text" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="VD: 0901234567" oninput="sanitizePhoneInput(this)" onblur="validatePhoneInput(this)" />
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label>Email đăng nhập *</label>
+            <input id="reg_email" type="email" maxlength="100" placeholder="khoa@gmail.com" />
+          </div>
+          <div class="field">
+            <label>Mật khẩu *</label>
+            <div class="pw-wrap">
+              <input id="reg_pass" type="password" value="" maxlength="50" placeholder="Tối thiểu 6 ký tự" />
+              <button type="button" class="pw-eye" onclick="togglePw('reg_pass', this)" title="Hiện / Ẩn mật khẩu">👁️</button>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Chọn loại xe</label>
+          <div class="choice-pair">
+            <div id="regTypeEV" class="choice-card selected" onclick="pickRegVehicleType('ELECTRIC')">⚡ Xe điện</div>
+            <div id="regTypeICE" class="choice-card" onclick="pickRegVehicleType('CONVENTIONAL')">⛽ Xe xăng</div>
+          </div>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label>Mẫu xe phổ biến</label>
+            <select id="reg_preset_car" onchange="applyCarPreset('reg')">
+              <option value="VinFast|VF 8 Plus|ELECTRIC">VinFast VF 8 Plus (EV)</option>
+              <option value="VinFast|VF 9 Eco|ELECTRIC">VinFast VF 9 Eco (EV)</option>
+              <option value="Hyundai|Ioniq 5|ELECTRIC">Hyundai Ioniq 5 (EV)</option>
+              <option value="Tesla|Model Y|ELECTRIC">Tesla Model Y (EV)</option>
+              <option value="BYD|Atto 3|ELECTRIC">BYD Atto 3 (EV)</option>
+              <option value="Mazda|CX-5|CONVENTIONAL">Mazda CX-5 (Xe xăng)</option>
+              <option value="Toyota|Vios|CONVENTIONAL">Toyota Vios (Xe xăng)</option>
+              <option value="Honda|CR-V|CONVENTIONAL">Honda CR-V (Xe xăng)</option>
+              <option value="OTHER">✏️ Hãng / Mẫu xe khác (Tự nhập)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Biển số xe (để trống = tự tạo)</label>
+            <input id="reg_plate" maxlength="12" placeholder="VD: 51K-668.88" oninput="sanitizePlateInput(this)" />
+          </div>
+        </div>
+        <!-- ONLY VISIBLE WHEN 'OTHER' IS SELECTED -->
+        <div id="regManualBrandRow" class="field-grid hidden">
+          <div class="field">
+            <label>Hãng xe *</label>
+            <select id="reg_brand"></select>
+          </div>
+          <div class="field">
+            <label>Dòng xe *</label>
+            <input id="reg_model" maxlength="50" placeholder="VD: EV6, Civic, VF 5..." oninput="sanitizeModelOnly(this)" />
+          </div>
+        </div>
+        <div id="regSpecsEV" class="field-grid">
+          <div class="field">
+            <label>Dung lượng pin (kWh)</label>
+            <input id="reg_batt" type="number" min="10" max="250" step="0.5" value="87.7" oninput="clampNumericInput(this, 250)" />
+          </div>
+          <div class="field">
+            <label>Chuẩn cổng sạc</label>
+            <select id="reg_port">
+              <option value="CCS2">CCS2</option>
+              <option value="TYPE_2">TYPE_2</option>
+              <option value="CHADEMO">CHADEMO</option>
+              <option value="GB_T">GB_T</option>
+            </select>
+          </div>
+        </div>
+        <div id="regSpecsICE" class="field-grid hidden">
+          <div class="field">
+            <label>Nhiên liệu</label>
+            <select id="reg_fuel">
+              <option value="GASOLINE">Xăng (GASOLINE)</option>
+              <option value="DIESEL">Dầu (DIESEL)</option>
+              <option value="HYBRID">Hybrid (HYBRID)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Dung tích xi-lanh (cc)</label>
+            <input id="reg_cc" type="number" min="500" max="8000" step="50" value="1998" oninput="clampNumericInput(this, 8000)" />
+          </div>
+        </div>
+        <button class="btn btn-green btn-full" onclick="doRegister()">📝 Đăng ký tài khoản</button>
+        <div id="regAlert" class="alert"></div>
+      </div>
+    </div>
+
+    <!-- QUICK 1-CLICK DEMO ACCOUNTS (4 ROLES PROVING COMPLETE EER OVERLAPPING & PARTIAL) -->
+    <div id="quickRoleCard" class="card tech-only">
+      <h2>⚡ Chọn nhanh Tài khoản Demo theo Vai trò (1-Click)</h2>
+      <p style="font-size:12.5px;color:#334155;margin-top:0;">Bấm trực tiếp vào bất kỳ thẻ nào bên dưới để đăng nhập ngay — phủ đủ 4 nhánh <b>Overlapping &amp; Partial (R01, R02)</b> &amp; <b>Disjoint Total (R03)</b>:</p>
+
+      <button class="quick-role" onclick="quickLogin('an.nguyen@gmail.com')">
+        <div class="qr-left">
+          <span class="qr-icon">🚗</span>
+          <div>
+            <div class="qr-title">Nguyễn Văn An — Tài xế thuần (R01)</div>
+            <div class="qr-desc">1 tài khoản có cả <b>Xe điện</b> lẫn <b>Xe xăng</b> • Xe điện đặt được 2 loại ô; xe xăng khóa ô sạc EV (<b>BR49</b>).</div>
+          </div>
+        </div>
+        <span class="qr-cta">Đăng nhập →</span>
+      </button>
+
+      <button class="quick-role" onclick="quickLogin('khoa.vo@evcity.vn')">
+        <div class="qr-left">
+          <span class="qr-icon">🛠️</span>
+          <div>
+            <div class="qr-title">Võ Minh Khoa — Kỹ thuật viên thuần (R02)</div>
+            <div class="qr-desc">Chỉ có vai trò <b>station_operators</b> (không có ví <code>ev_drivers</code>) • Vận hành 50 trạm &amp; cảm biến (<b>BR13</b>).</div>
+          </div>
+        </div>
+        <span class="qr-cta">Đăng nhập →</span>
+      </button>
+
+      <button class="quick-role" onclick="quickLogin('binh.tran@evcity.vn')">
+        <div class="qr-left">
+          <span class="qr-icon">⚡🛠️</span>
+          <div>
+            <div class="qr-title">Trần Thanh Bình — Kiêm nhiệm (Driver + Operator)</div>
+            <div class="qr-desc">Kế thừa chồng lấn <b>R01 + R02</b>: có thanh chuyển đổi chế độ <b>Tài xế</b> và <b>Vận hành Trạm</b>.</div>
+          </div>
+        </div>
+        <span class="qr-cta">Đăng nhập →</span>
+      </button>
+
+      <button class="quick-role" onclick="quickLogin('dung.pham@evcity.vn')">
+        <div class="qr-left">
+          <span class="qr-icon">👑</span>
+          <div>
+            <div class="qr-title">Phạm Thị Dung — Quản trị Hệ thống (Admin)</div>
+            <div class="qr-desc">Quản trị toàn hệ thống: 4 KPI, 50 trạm, <b>12 câu SQL (Q01–Q12)</b>, thêm Biểu giá (<b>BR39</b>) &amp; kiểm toán Hóa đơn (<b>BR44</b>).</div>
+          </div>
+        </div>
+        <span class="qr-cta">Đăng nhập →</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 2. MAIN ROLE-BASED APP ==================== -->
+  <div id="appScreen" class="app-wrap hidden">
+    <div class="role-nav">
+      <div class="nav-tabs">
+        <button id="navDriver" class="nav-tab hidden" onclick="switchAppTab('driver')">🚗 Không gian Tài xế</button>
+        <button id="navOperator" class="nav-tab hidden" onclick="switchAppTab('operator')">🛠️ Vận hành Trạm</button>
+        <button id="navAdmin" class="nav-tab hidden" onclick="switchAppTab('admin')">👑 Quản trị Hệ thống</button>
+      </div>
+      <div class="user-pill" id="userPill"></div>
+    </div>
+
+    <!-- ===== TAB 1: DRIVER WORKSPACE ===== -->
+    <div id="paneDriver" class="hidden">
+      <div class="grid-2">
+        <!-- WALLET, TIER & LOYALTY POINTS -->
+        <div class="card">
+          <h2>💳 Ví Điện tử &amp; Điểm thưởng <span id="drvTierBadge" class="badge b-purple"></span></h2>
+          <div style="font-size:28px;font-weight:800;color:#16a34a;margin:4px 0 8px 0;" id="drvWalletVal">0 đ</div>
+          <div class="loyalty-box" id="drvLoyaltyBox">Đang tải thông tin tích điểm...</div>
+          <div style="font-size:12.5px;color:#334155;margin-bottom:8px;">Nạp nhanh vào ví:</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="topupWallet(100000)">+ 100.000 đ</button>
+            <button class="btn btn-outline btn-sm" onclick="topupWallet(500000)">+ 500.000 đ</button>
+            <button class="btn btn-outline btn-sm" onclick="topupWallet(1000000)">+ 1.000.000 đ</button>
+          </div>
+          <div class="input-group">
+            <input id="wallet_custom_amount" type="text" inputmode="numeric" maxlength="10" placeholder="Hoặc nhập số tiền (10.000 – 50.000.000 đ)" oninput="formatMoneyInput(this)" />
+            <button class="btn btn-green btn-sm" onclick="topupCustomWallet()">💳 Nạp tiền</button>
+          </div>
+          <div class="hint-text">Bội số 1.000 đ, tối thiểu 10.000 đ và tối đa 50.000.000 đ/lần.</div>
+          <div id="walletAlert" class="alert"></div>
+        </div>
+
+        <!-- MY VEHICLES + ADD VEHICLE -->
+        <div class="card">
+          <h2>
+            <span>🚘 Phương tiện của tôi <span id="vehLimitBadge" class="badge b-blue">0 / 5</span></span>
+            <button class="btn btn-sm" onclick="document.getElementById('addVehBox').classList.toggle('hidden')">+ Thêm xe mới</button>
+          </h2>
+          <div id="addVehBox" class="hidden" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-bottom:10px;">
+            <div class="field-grid">
+              <div class="field">
+                <label>Loại phương tiện *</label>
+                <select id="nv_cat" onchange="syncAddVehCategory()">
+                  <option value="ELECTRIC">⚡ Xe điện</option>
+                  <option value="CONVENTIONAL">⛽ Xe xăng</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Mẫu xe phổ biến</label>
+                <select id="nv_preset_car" onchange="applyCarPreset('nv')">
+                  <option value="VinFast|VF 9 Eco|ELECTRIC">VinFast VF 9 Eco (EV)</option>
+                  <option value="VinFast|VF 8 Plus|ELECTRIC">VinFast VF 8 Plus (EV)</option>
+                  <option value="Hyundai|Ioniq 5|ELECTRIC">Hyundai Ioniq 5 (EV)</option>
+                  <option value="Tesla|Model Y|ELECTRIC">Tesla Model Y (EV)</option>
+                  <option value="BYD|Atto 3|ELECTRIC">BYD Atto 3 (EV)</option>
+                  <option value="Mazda|CX-5|CONVENTIONAL">Mazda CX-5 (Xe xăng)</option>
+                  <option value="Toyota|Vios|CONVENTIONAL">Toyota Vios (Xe xăng)</option>
+                  <option value="Honda|CR-V|CONVENTIONAL">Honda CR-V (Xe xăng)</option>
+                  <option value="OTHER">✏️ Hãng / Mẫu xe khác (Tự nhập)</option>
+                </select>
+              </div>
+            </div>
+            <!-- ONLY VISIBLE WHEN 'OTHER' IS SELECTED -->
+            <div id="nvManualBrandRow" class="field-grid hidden">
+              <div class="field"><label>Hãng xe *</label><select id="nv_brand"></select></div>
+              <div class="field"><label>Dòng xe *</label><input id="nv_model" maxlength="50" placeholder="VD: VF 9, Civic, CX-5..." oninput="sanitizeModelOnly(this)" /></div>
+            </div>
+            <div class="field-grid">
+              <div class="field"><label>Biển số xe *</label><input id="nv_plate" maxlength="12" placeholder="VD: 51K-123.99" oninput="sanitizePlateInput(this)" /></div>
+              <div class="field" id="nvSpecEV1">
+                <label>Dung lượng pin (kWh)</label>
+                <input id="nv_batt" type="number" min="10" max="250" step="0.5" value="92" oninput="clampNumericInput(this, 250)" />
+              </div>
+              <div class="field hidden" id="nvSpecICE1">
+                <label>Dung tích xi-lanh (cc)</label>
+                <input id="nv_cc" type="number" min="500" max="8000" step="50" value="1998" oninput="clampNumericInput(this, 8000)" />
+              </div>
+            </div>
+            <div class="field-grid">
+              <div class="field" id="nvSpecEV2">
+                <label>Chuẩn cổng sạc</label>
+                <select id="nv_port">
+                  <option value="CCS2">CCS2</option>
+                  <option value="TYPE_2">TYPE_2</option>
+                  <option value="CHADEMO">CHADEMO</option>
+                  <option value="GB_T">GB_T</option>
+                </select>
+              </div>
+              <div class="field hidden" id="nvSpecICE2">
+                <label>Nhiên liệu</label>
+                <select id="nv_fuel">
+                  <option value="GASOLINE">Xăng (GASOLINE)</option>
+                  <option value="DIESEL">Dầu (DIESEL)</option>
+                  <option value="HYBRID">Hybrid (HYBRID)</option>
+                </select>
+              </div>
+              <div class="field" style="display:flex;align-items:flex-end;">
+                <button class="btn btn-green btn-sm" style="width:100%;padding:9px;" onclick="addMyVehicle()">💾 Lưu phương tiện</button>
+              </div>
+            </div>
+            <div id="vehAlert" class="alert"></div>
+          </div>
+          <div class="table-scroll" style="max-height:210px;">
+            <table id="tblMyVehicles"><thead><tr><th>Biển số</th><th>Xe</th><th>Phân loại</th><th>Thông số</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOOKING: VEHICLE -> STATION -> DATE/TIME -> AVAILABLE SLOTS -->
+      <div class="card" style="margin-bottom:18px;">
+        <h2>📅 Đặt chỗ</h2>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="field">
+            <label>Bước 1: Chọn phương tiện</label>
+            <select id="bk_vehicle" onchange="onBookingVehicleChange()"></select>
+          </div>
+          <div class="field">
+            <label>Bước 2: Chọn trạm sạc / bãi đỗ</label>
+            <select id="bk_station" onchange="loadSlotsForBooking()"></select>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="field">
+            <label>Bước 3: Chọn ngày &amp; giờ bắt đầu</label>
+            <input id="bk_start" type="datetime-local" onchange="updateEndFromDuration(true)" />
+            <div class="chip-row">
+              <span class="chip" onclick="setQuickStart('soon')">⏱ +10 phút nữa</span>
+              <span class="chip" onclick="setQuickStart('tomorrow8')">🌅 Sáng mai 08:00</span>
+              <span class="chip" onclick="setQuickStart('tomorrow14')">☀️ Chiều mai 14:00</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Giờ kết thúc &amp; thời lượng</label>
+            <input id="bk_end" type="datetime-local" onchange="loadSlotsForBooking()" />
+            <div class="chip-row">
+              <span class="chip active" id="dur1" onclick="setDuration(1)">1 giờ</span>
+              <span class="chip" id="dur2" onclick="setDuration(2)">2 giờ</span>
+              <span class="chip" id="dur3" onclick="setDuration(3)">3 giờ</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="bk_vehicle_hint" style="font-size:12.5px;font-weight:700;color:#334155;margin-bottom:6px;">
+          Bước 4: Chọn 1 ô đỗ hợp lệ cho khung giờ đã chọn:
+        </div>
+        <div id="bk_slot_grid" class="slot-grid"></div>
+
+        <button id="bkSubmit" type="button" class="btn btn-green" onclick="submitMyBooking()">Xác nhận đặt chỗ</button>
+        <div id="bkAlert" class="alert" role="status"></div>
+        <div id="bkResult" class="hidden" tabindex="-1" aria-live="polite">
+          <strong id="bkResultTitle"></strong>
+          <p id="bkResultDetail"></p>
+          <button type="button" class="btn btn-outline btn-sm" onclick="hideBookingResult()">Đóng thông báo</button>
+        </div>
+      </div>
+
+      <!-- MY RESERVATIONS & MY INVOICES -->
+      <div class="grid-2">
+        <div class="card">
+          <h2>📋 Lịch đặt chỗ của tôi</h2>
+          <div class="table-scroll">
+            <table id="tblMyBookings"><thead><tr><th>Trạm / Ô</th><th>Xe</th><th>Khung giờ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div id="cancelAlert" class="alert"></div>
+        </div>
+        <div class="card">
+          <h2>
+            <span>🧾 Hóa đơn &amp; Thanh toán của tôi</span>
+            <label style="font-size:12px;font-weight:700;color:#6b21a8;cursor:pointer;display:flex;align-items:center;gap:5px;">
+              <input type="checkbox" id="chkUsePoints" /> 🎁 Dùng điểm thưởng (<span id="lblUsePts">0 đ</span>)
+            </label>
+          </h2>
+          <div class="table-scroll">
+            <table id="tblMyInvoices"><thead><tr><th>Mã HĐ</th><th>Trạm / Xe</th><th>Tổng tiền</th><th>Lệch</th><th>Trạng thái</th><th>Thanh toán</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div id="myPayAlert" class="alert"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TAB 2: STATION OPERATOR WORKSPACE ===== -->
+    <div id="paneOperator" class="hidden">
+      <div class="card" style="margin-bottom:18px;">
+        <h2>Mô phỏng đỗ xe và sạc</h2>
+        <p>Chọn kịch bản để tạo phiên và hóa đơn chưa thanh toán trong PostgreSQL đang kết nối. Dùng CSDL demo khi thực hành.</p>
+        <form id="simForm" onsubmit="event.preventDefault(); runChargingSimulation();" oninput="syncSimulationForm()">
+          <div class="field-grid-3">
+            <div class="field">
+              <label for="simScenario">Kịch bản</label>
+              <select id="simScenario" onchange="applySimulationPreset()">
+                <option value="parking">Chỉ tính tiền đỗ</option>
+                <option value="charging">Sạc qua hai khung giá</option>
+                <option value="idle">Đỗ, sạc và phạt rút súng muộn</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="simPlate">Biển số xe (tùy chọn)</label>
+              <div style="display:flex;gap:8px;">
+                <input id="simPlate" maxlength="30" placeholder="VD: 51K-668.88" autocomplete="off" style="flex:1;min-width:0;"
+                  aria-describedby="simBookingStatus" oninput="sanitizePlateInput(this); resetSimulationBookings()"
+                  onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); findSimulationBookings(); }" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="findSimulationBookings()" style="white-space:nowrap;">Tìm phiếu</button>
+              </div>
+              <small id="simBookingStatus" role="status">Bỏ trống để tạo phiếu mẫu.</small>
+            </div>
+            <div id="simStartField" class="field">
+              <label for="simStart">Giờ bắt đầu phiếu mẫu (Việt Nam)</label>
+              <input id="simStart" type="datetime-local" required />
+            </div>
+          </div>
+          <div id="simBookingField" class="field hidden">
+            <label for="simBooking">Lịch đỗ đã xác nhận (giờ Việt Nam)</label>
+            <select id="simBooking" onchange="syncSimulationForm()" disabled></select>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label for="simBefore" id="simBeforeLabel">Thời gian đỗ (phút)</label>
+              <input id="simBefore" type="number" min="0" max="1440" step="1" required />
+            </div>
+            <div class="field">
+              <label for="simCharge">Thời gian sạc (phút)</label>
+              <div style="display:flex;gap:8px;">
+                <input id="simCharge" type="number" min="0" max="1440" step="1" required />
+                <button type="button" id="simExtra" class="btn btn-outline btn-sm" onclick="addSimulationMinutes()" style="white-space:nowrap;">+15 phút</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="simHold">Chờ rút súng sau khi ngừng sạc (phút)</label>
+              <input id="simHold" type="number" min="0" max="1440" step="1" required />
+            </div>
+            <div class="field">
+              <label for="simAfter">Đỗ tiếp sau khi rút súng (phút)</label>
+              <input id="simAfter" type="number" min="0" max="1440" step="1" required />
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:5px 0 14px;">
+            <label for="simFull"><input id="simFull" type="checkbox" /> Pin đạt 100% khi ngừng sạc</label>
+            <span id="simEstimate" aria-live="polite"></span>
+          </div>
+          <p id="simDurationStatus" role="status"></p>
+          <button type="submit" id="simSubmit" class="btn btn-green">Chạy mô phỏng và phát hành hóa đơn</button>
+        </form>
+        <div id="simAlert" class="alert" aria-live="polite"></div>
+        <div id="simResult" class="hidden" style="margin-top:16px;"></div>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <h2>
+          <span>🛠️ Trạm phụ trách</span>
+          <span class="badge b-blue" id="op_st_total"></span>
+        </h2>
+        <p class="tech-only" style="font-size:12.5px;color:#334155;margin-top:0;">Trạm không có ô đỗ không thể bật ONLINE (BR13).</p>
+        <div id="opStationAlert" class="alert"></div>
+        <div class="table-scroll" style="max-height:420px;">
+          <table id="tblOpStations"><thead><tr><th>Mã Trạm</th><th>Tên Trạm</th><th>Quận</th><th>Tổng Ô</th><th>Trạng thái</th><th>Thanh điều khiển</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📡 Giám sát &amp; Điều khiển Cảm biến Mặt đất</h2>
+        <div class="field" style="max-width:440px;">
+          <label>Chọn trạm cần giám sát cảm biến ô đỗ:</label>
+          <select id="op_station_sel" onchange="loadOpSlots()"></select>
+        </div>
+        <div class="field" style="max-width:440px;">
+          <label for="opArrivalPlate">Biển số xe đến</label>
+          <input id="opArrivalPlate" maxlength="20" placeholder="VD: 51K-03210" oninput="sanitizePlateInput(this)" />
+          <small>Nhập biển số rồi bấm Xe vào ở ô tương ứng.</small>
+        </div>
+        <div id="opSlotAlert" class="alert"></div>
+        <div class="table-scroll" style="max-height:360px;">
+          <table id="tblOpSlots"><thead><tr><th>Ô đỗ</th><th>Tầng</th><th>Loại Ô</th><th>Cảm biến mặt đất</th><th>Thanh điều khiển</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TAB 3: ADMIN WORKSPACE ===== -->
+    <div id="paneAdmin" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <div style="font-size:12.5px;color:#334155;font-weight:600;">📊 Cập nhật KPI lúc: <span id="kpi_updated_at">--:--:--</span></div>
+        <button class="btn btn-outline btn-sm" onclick="loadAdminView()">🔄 Làm mới dữ liệu</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Tổng Bản Ghi (16 Bảng BCNF)</div><div class="kpi-val" id="kpi_records">...</div><div class="kpi-sub tech-only">✓ 18 FK &amp; 2 GiST Exclusions</div></div>
+        <div class="kpi-card" style="border-left-color:#16a34a;"><div class="kpi-label">Trạm đang ONLINE</div><div class="kpi-val" id="kpi_stations">...</div><div class="kpi-sub tech-only">✓ Tuân thủ BR13</div></div>
+        <div class="kpi-card" style="border-left-color:#d97706;"><div class="kpi-label">Tổng Điện đã cấp</div><div class="kpi-val" id="kpi_energy">...</div><div class="kpi-sub tech-only">✓ Bóc tách ToU (BR40)</div></div>
+        <div class="kpi-card" style="border-left-color:#7c3aed;"><div class="kpi-label">Doanh thu Đã thanh toán (PAID)</div><div class="kpi-val" id="kpi_revenue">...</div><div class="kpi-sub tech-only">✓ Đối soát lệch 0 đ (BR44)</div></div>
+      </div>
+
+      <!-- ADMIN 50-STATION DIRECTORY & DEEP-DIVE MODAL -->
+      <div class="card" style="margin-bottom:18px;">
+        <h2>
+          <span>🗺️ Quản trị &amp; Kiểm tra Sâu 50 Trạm sạc theo Địa chỉ</span>
+          <span id="adm_st_count" class="badge b-blue">50 trạm</span>
+        </h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <input id="adm_st_search" type="text" placeholder="🔍 Tìm theo mã trạm, tên trạm hoặc địa chỉ..." oninput="filterAdminStations()" style="flex:2;min-width:220px;padding:8px 11px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;" />
+          <select id="adm_st_district" onchange="filterAdminStations()" style="flex:1;min-width:150px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+            <option value="">Tất cả Quận / Khu vực</option>
+          </select>
+          <select id="adm_st_status" onchange="filterAdminStations()" style="flex:1;min-width:150px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;">
+            <option value="">Tất cả Trạng thái</option>
+            <option value="ONLINE">ONLINE</option>
+            <option value="OFFLINE">OFFLINE</option>
+            <option value="MAINTENANCE">MAINTENANCE</option>
+          </select>
+        </div>
+        <div class="table-scroll" style="max-height:360px;">
+          <table id="tblAdminStations">
+            <thead><tr><th>Mã Trạm</th><th>Tên Trạm &amp; Địa chỉ</th><th>Quận</th><th>Ô Sạc / Thường</th><th>Trạng thái</th><th>Kiểm tra</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <!-- SELECTED STATION DEEP-DIVE MODAL -->
+        <div id="admStationDetail" class="modal-backdrop hidden" onclick="if(event.target===this) closeAdminStationModal()">
+          <div class="modal-panel">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px;border-bottom:2px solid #dbeafe;padding-bottom:12px;">
+              <div>
+                <div style="font-size:20px;font-weight:800;color:#1e3a8a;" id="adm_dt_title">...</div>
+                <div style="font-size:13.5px;color:#334155;margin-top:4px;" id="adm_dt_addr">...</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <span id="adm_dt_status_badge" class="badge" style="font-size:12.5px;padding:5px 12px;"></span>
+                <button class="btn btn-green btn-sm" onclick="adminSetStationStatus('ONLINE')">Bật ONLINE</button>
+                <button class="btn btn-amber btn-sm" onclick="adminSetStationStatus('MAINTENANCE')">Bảo trì</button>
+                <button class="btn btn-outline btn-sm" onclick="adminSetStationStatus('OFFLINE')">Tắt OFFLINE</button>
+                <button class="btn btn-red btn-sm" onclick="closeAdminStationModal()">✕ Đóng</button>
+              </div>
+            </div>
+            <div id="admStationAlert" class="alert" style="margin-bottom:12px;"></div>
+
+            <div class="kpi-grid" style="margin-bottom:16px;">
+              <div class="kpi-card" style="padding:14px 16px;"><div class="kpi-label">Phiên đỗ / Phiên sạc</div><div class="kpi-val" style="font-size:20px;" id="adm_dt_sessions">0 / 0</div></div>
+              <div class="kpi-card" style="padding:14px 16px;border-left-color:#d97706;"><div class="kpi-label">Điện đã cấp tại trạm</div><div class="kpi-val" style="font-size:20px;" id="adm_dt_kwh">0 kWh</div></div>
+              <div class="kpi-card" style="padding:14px 16px;border-left-color:#16a34a;"><div class="kpi-label">Doanh thu PAID của trạm</div><div class="kpi-val" style="font-size:20px;" id="adm_dt_rev">0 đ</div></div>
+              <div class="kpi-card" style="padding:14px 16px;border-left-color:#7c3aed;"><div class="kpi-label">Cảm biến Ô (Trống/Có xe/Lỗi)</div><div class="kpi-val" style="font-size:20px;" id="adm_dt_sensors">0 / 0 / 0</div></div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:0;gap:18px;">
+              <div>
+                <div style="font-size:14.5px;font-weight:800;color:#1e3a8a;margin-bottom:8px;">🅿️ Danh sách Ô đỗ &amp; Trụ sạc của Trạm</div>
+                <div class="table-scroll" style="max-height:380px;background:#fff;">
+                  <table id="tblAdmDtSlots"><thead><tr><th>Ô</th><th>Tầng</th><th>Loại &amp; Thông số</th><th>Cảm biến</th></tr></thead><tbody></tbody></table>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:14.5px;font-weight:800;color:#1e3a8a;margin-bottom:8px;">⚡ Biểu giá ToU riêng của Trạm</div>
+                <div class="table-scroll" style="max-height:380px;background:#fff;">
+                  <table id="tblAdmDtTariffs"><thead><tr><th>Mã</th><th>Ngày / Khung giờ</th><th>Giá kWh</th><th>Phạt Idle</th><th>Ân hạn</th><th>Khóa</th></tr></thead><tbody></tbody></table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 12 SQL QUERIES RUNNER -->
+      <div class="card" style="margin-bottom:18px;">
+        <h2>
+          <span>📊 Thực thi 12 Câu Truy vấn Phân tích (Q01–Q12)</span>
+          <span id="q_timing" class="badge b-green">Sẵn sàng</span>
+        </h2>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <select id="q_select" onchange="runSelectedQuery()" style="flex:1;min-width:260px;padding:9px;border:1px solid #cbd5e1;border-radius:7px;font-weight:700;color:#1e3a8a;">
+            <optgroup label="1. Trần Văn Tiến Đạt (n24dece062) — Q01 đến Q04">
+              <option value="Q01">Q01 [Đạt]: Multi-JOIN + GROUP BY + HAVING — Tài xế EV thực chi (PAID) &gt; 100k VND</option>
+              <option value="Q02">Q02 [Đạt]: Correlated Subquery (NOT EXISTS) — Xe điện đỗ ô sạc không cắm sạc</option>
+              <option value="Q03">Q03 [Đạt]: CTE (WITH) + Weighted Average — Phiên sạc đa khung giờ ToU (&gt;1 phân đoạn)</option>
+              <option value="Q04">Q04 [Đạt]: Double INNER JOIN — Người dùng kiêm nhiệm Tài xế EV &amp; Kỹ thuật viên</option>
+            </optgroup>
+            <optgroup label="2. Phạm Khánh Duy (n24dece066) — Q05 đến Q08">
+              <option value="Q05">Q05 [Duy]: LEFT JOIN + Conditional Aggregation — Hạ tầng toàn bộ 50 trạm (gồm OFFLINE 0 ô)</option>
+              <option value="Q06">Q06 [Duy]: Subquery + LATERAL fn_tariff_at — Phiên bị phạt idle &gt; TB kèm ân hạn thực tế</option>
+              <option value="Q07">Q07 [Duy]: Window Function RANK() &amp; SUM() OVER — Xếp hạng trụ sạc &amp; tỷ trọng % kWh</option>
+              <option value="Q08">Q08 [Duy]: CASE WHEN + occupancy_used — Kiểm toán biểu phí LOCKED_IMMUTABLE</option>
+            </optgroup>
+            <optgroup label="3. Nguyễn Khắc An (n24dece053) — Q09 đến Q12">
+              <option value="Q09">Q09 [An]: View Reconciliation — Đối soát settled_total vs v_billing_invoices_summary (0 đ)</option>
+              <option value="Q10">Q10 [An]: Multi-JOIN + COALESCE (1:0..1) — Tỷ lệ check-in từ đặt chỗ sang phiên đỗ</option>
+              <option value="Q11">Q11 [An]: Disjoint Polymorphic Join — Đội xe ELECTRIC vs CONVENTIONAL &amp; kWh TB/phiên</option>
+              <option value="Q12">Q12 [An]: CTE + Revenue Share % — Doanh thu theo cổng thanh toán &amp; trạng thái</option>
+            </optgroup>
+          </select>
+          <select id="q_limit" onchange="runSelectedQuery()" style="padding:9px;border:1px solid #cbd5e1;border-radius:7px;font-weight:700;color:#334155;">
+            <option value="20">Top 20</option>
+            <option value="50">Top 50</option>
+            <option value="100">Top 100</option>
+          </select>
+          <button class="btn" onclick="runSelectedQuery()">▶ Chạy SQL</button>
+        </div>
+        <div style="font-size:12.5px;color:#334155;">
+          <b>Phụ trách:</b> <span id="q_student" style="color:#1d4ed8;font-weight:700;"></span> |
+          <b>Kỹ thuật:</b> <span id="q_tech" style="color:#047857;font-weight:700;"></span>
+        </div>
+        <pre class="sql-box" id="q_sql"></pre>
+        <div class="table-scroll" style="max-height:340px;"><table id="tblQueryResult"><thead></thead><tbody></tbody></table></div>
+      </div>
+
+      <!-- ADMIN TARIFF MANAGEMENT (FULL COLUMNS + ADD FORM) -->
+      <div class="card" style="margin-bottom:18px;">
+        <h2>
+          <span>⚡ Quản lý Biểu phí Động ToU &amp; Kiểm toán Bất biến <span class="tech-only">(BR39 / R17)</span></span>
+          <button class="btn btn-sm" onclick="document.getElementById('addTariffBox').classList.toggle('hidden')">+ Thêm biểu giá mới</button>
+        </h2>
+        <div id="addTariffBox" class="hidden" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:12px;margin-bottom:12px;">
+          <div class="field-grid-3">
+            <div class="field"><label>Trạm áp dụng *</label><select id="nt_station"></select></div>
+            <div class="field">
+              <label>Loại ngày *</label>
+              <select id="nt_day">
+                <option value="WEEKDAY">WEEKDAY (Ngày thường)</option>
+                <option value="WEEKEND">WEEKEND (Cuối tuần)</option>
+                <option value="PUBLIC_HOLIDAY">PUBLIC_HOLIDAY (Ngày lễ)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Loại khung giờ *</label>
+              <select id="nt_block">
+                <option value="OFF_PEAK_HOURS">OFF_PEAK_HOURS</option>
+                <option value="NORMAL_HOURS" selected>NORMAL_HOURS</option>
+                <option value="PEAK_HOURS">PEAK_HOURS</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-grid-3">
+            <div class="field"><label>Giờ bắt đầu (HH:MM) *</label><input id="nt_start" value="06:00" placeholder="06:00" /></div>
+            <div class="field"><label>Giờ kết thúc (HH:MM) *</label><input id="nt_end" value="17:00" placeholder="17:00 hoặc 24:00" /></div>
+            <div class="field"><label>Giá điện (đ/kWh) *</label><input id="nt_kwh" type="number" min="0" value="3800" /></div>
+          </div>
+          <div class="field-grid-3">
+            <div class="field"><label>Phí đỗ (đ/giờ)</label><input id="nt_park" type="number" min="0" value="30000" /></div>
+            <div class="field"><label>Phạt Idle (đ/phút)</label><input id="nt_idle" type="number" min="0" value="1200" /></div>
+            <div class="field"><label>Ân hạn (phút)</label><input id="nt_grace" type="number" min="0" value="15" /></div>
+          </div>
+          <div class="field-grid-3">
+            <div class="field"><label>Hiệu lực từ *</label><input id="nt_from" type="date" value="2026-12-01" /></div>
+            <div class="field"><label>Hiệu lực đến *</label><input id="nt_to" type="date" value="2026-12-31" /></div>
+            <div class="field" style="display:flex;align-items:flex-end;">
+              <button class="btn btn-green btn-sm" style="width:100%;padding:9px;" onclick="createNewTariff()">💾 Tạo Biểu giá (Test GiST chống chồng giờ)</button>
+            </div>
+          </div>
+          <div id="ntAlert" class="alert"></div>
+        </div>
+        <div class="table-scroll" style="max-height:320px;">
+          <table id="tblAdminTariffs">
+            <thead><tr><th>Mã</th><th>Trạm</th><th>Loại ngày</th><th>Loại khung</th><th>Khung giờ</th><th>Hiệu lực</th><th>Giá kWh</th><th>Phạt Idle</th><th>Ân hạn</th><th>Trạng thái</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ADMIN GLOBAL INVOICE AUDIT (READ-ONLY — NO WALLET DEBIT BUTTON) -->
+      <div class="card">
+        <h2>
+          <span>🧾 Kiểm toán Hóa đơn Toàn hệ thống (Chỉ xem &amp; Đối soát — không trừ ví thay khách)</span>
+          <select id="adm_inv_filter" onchange="loadAdminInvoices()" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;font-size:12px;">
+            <option value="">Tất cả trạng thái</option>
+            <option value="UNPAID">Chỉ CHƯA TRẢ (UNPAID)</option>
+            <option value="PAID">Chỉ ĐÃ TRẢ (PAID)</option>
+          </select>
+        </h2>
+        <div class="table-scroll" style="max-height:320px;">
+          <table id="tblAdminInvoices"><thead><tr><th>Mã HĐ</th><th>Khách hàng</th><th>Biển số</th><th>Tổng chốt</th><th>Lệch đối soát</th><th>Cổng TT</th><th>Trạng thái</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const REAL_CAR_BRANDS = [
+      'VinFast', 'Tesla', 'Hyundai', 'Kia', 'BYD',
+      'Toyota', 'Honda', 'Mazda', 'BMW', 'Mercedes-Benz',
+      'Ford', 'Porsche', 'Audi', 'Lexus', 'Mitsubishi',
+      'Nissan', 'Volvo', 'Peugeot', 'MG', 'Subaru'
+    ];
+    const nfVi = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+    const nfMoney = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+    let sessionToken = localStorage.getItem('ev_token') || null;
+    let currentProfile = null;
+    let myVehiclesCache = [];
+    let currentStationSlots = [];
+    let selectedSlotId = null;
+    let myReservationsCache = [];
+    let bookingSlotsRequest = 0;
+    let selectedDurationHrs = 1;
+    let regVehicleCategory = 'ELECTRIC';
+    let allStationsCache = [];
+    let currentAdminStationId = null;
+    const busyLocks = {};
+
+    function fmtNum(n) { return nfVi.format(Number(n || 0)); }
+    function fmtVnd(n) { return nfMoney.format(Number(n || 0)) + ' đ'; }
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+    function authHeaders(withJson = false) {
+      const h = {};
+      if (withJson) h['Content-Type'] = 'application/json';
+      if (sessionToken) h['X-Session-Token'] = sessionToken;
+      return h;
+    }
+    async function runLocked(key, fn) {
+      if (busyLocks[key]) return;
+      busyLocks[key] = true;
+      try { return await fn(); } finally { busyLocks[key] = false; }
+    }
+    function toLocalInputVal(dt) {
+      const p = n => String(n).padStart(2, '0');
+      return `${dt.getFullYear()}-${p(dt.getMonth()+1)}-${p(dt.getDate())}T${p(dt.getHours())}:${p(dt.getMinutes())}`;
+    }
+
+    function showAlert(id, isOk, msg) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = 'alert ' + (isOk ? 'ok' : 'err');
+      el.textContent = (isOk ? '✅ ' : '⛔ ') + msg;
+    }
+    function clearAlert(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = 'alert';
+      el.textContent = '';
+    }
+    function clearAllAlerts() {
+      document.querySelectorAll('.alert').forEach(el => { el.className = 'alert'; el.textContent = ''; });
+    }
+
+    function initBrandDropdowns() {
+      const opts = REAL_CAR_BRANDS.map(b => `<option value="${b}">${b}</option>`).join('');
+      document.getElementById('reg_brand').innerHTML = opts;
+      document.getElementById('nv_brand').innerHTML = opts;
+    }
+
+    // ---------- SANITIZERS ----------
+    function setFieldError(el, message) {
+      const id = `${el.id}Error`;
+      let note = document.getElementById(id);
+      if (!note && message) {
+        note = document.createElement('small');
+        note.id = id;
+        note.className = 'field-error';
+        el.closest('.field').append(note);
+        el.setAttribute('aria-describedby', [el.getAttribute('aria-describedby'), id].filter(Boolean).join(' '));
+      }
+      if (note) note.textContent = message;
+      el.setAttribute('aria-invalid', String(Boolean(message)));
+      return !message;
+    }
+    function sanitizeNameInput(el, event) {
+      if (event?.isComposing) return;
+      el.value = el.value.replace(/\s{2,}/g, ' ');
+      setFieldError(el, /[^\p{L}\p{M}\s]/u.test(el.value) ? 'Họ tên chỉ gồm chữ cái và khoảng trắng.' : '');
+    }
+    function validateNameInput(el) {
+      const name = el.value.normalize('NFC').trim().replace(/\s+/g, ' ');
+      if (name.length < 2 || name.length > 80 || !/^\p{L}+(?: \p{L}+)*$/u.test(name)) {
+        return setFieldError(el, 'Nhập họ tên từ 2 đến 80 ký tự, chỉ gồm chữ cái và khoảng trắng.');
+      }
+      el.value = name.toLocaleLowerCase('vi').replace(/(^| )\p{L}/gu, part => part.toLocaleUpperCase('vi'));
+      return setFieldError(el, '');
+    }
+    function sanitizePhoneInput(el) {
+      const digits = el.value.replace(/[^0-9]/g, '').slice(0, 10);
+      if (digits && !digits.startsWith('0')) {
+        el.value = '';
+        return setFieldError(el, 'Số điện thoại phải bắt đầu bằng 0.');
+      }
+      el.value = digits;
+      setFieldError(el, '');
+    }
+    function validatePhoneInput(el) {
+      return setFieldError(el, VN_PHONE_RE.test(el.value) ? '' : 'Nhập đủ 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09.');
+    }
+    function sanitizePlateInput(el) {
+      el.value = el.value.toUpperCase().replace(/[^A-Z0-9\-.]/g, '').slice(0, 12);
+      if (el.getAttribute('aria-invalid') === 'true') setFieldError(el, '');
+    }
+    function sanitizeModelOnly(el) {
+      el.value = el.value.replace(/[^A-Za-zÀ-ỹ0-9\s\-/.+]/g, '').replace(/\s{2,}/g, ' ');
+    }
+    function clampNumericInput(el, maxVal) {
+      let v = el.value.replace(/[^0-9.]/g, '');
+      const parts = v.split('.');
+      if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+      if (v !== '' && Number(v) > maxVal) v = String(maxVal);
+      el.value = v;
+    }
+    function formatMoneyInput(el) {
+      let digits = el.value.replace(/[^0-9]/g, '').replace(/^0+/, '');
+      if (digits.length > 8) digits = digits.slice(0, 8);
+      if (digits && Number(digits) > 50000000) digits = '50000000';
+      el.value = digits ? Number(digits).toLocaleString('vi-VN') : '';
+    }
+
+    const VN_PLATE_RE = /^[0-9]{2}[A-Z][A-Z0-9]?-[0-9]{3}\.?[0-9]{2}$|^[0-9]{2}[A-Z][A-Z0-9]?-[0-9]{4,5}$/;
+    const VN_PHONE_RE = /^0[35789]\d{8}$/;
+    const MODEL_RE = /^[A-Za-zÀ-ỹ0-9][A-Za-zÀ-ỹ0-9\s\-/.+]{0,49}$/;
+
+    // ---------- AUTH ----------
+    function switchAuthTab(tab) {
+      clearAlert('loginAlert'); clearAlert('regAlert');
+      document.getElementById('tabLoginBtn').classList.toggle('active', tab === 'login');
+      document.getElementById('tabRegBtn').classList.toggle('active', tab === 'register');
+      document.getElementById('loginPane').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('registerPane').classList.toggle('hidden', tab !== 'register');
+    }
+
+    function pickRegVehicleType(cat) {
+      regVehicleCategory = cat;
+      document.getElementById('regTypeEV').classList.toggle('selected', cat === 'ELECTRIC');
+      document.getElementById('regTypeICE').classList.toggle('selected', cat === 'CONVENTIONAL');
+      document.getElementById('regSpecsEV').classList.toggle('hidden', cat !== 'ELECTRIC');
+      document.getElementById('regSpecsICE').classList.toggle('hidden', cat !== 'CONVENTIONAL');
+      const preset = document.getElementById('reg_preset_car');
+      if (preset.value !== 'OTHER') {
+        preset.value = cat === 'ELECTRIC' ? 'VinFast|VF 8 Plus|ELECTRIC' : 'Mazda|CX-5|CONVENTIONAL';
+        document.getElementById('regManualBrandRow').classList.add('hidden');
+      }
+    }
+
+    function syncAddVehCategory() {
+      const cat = document.getElementById('nv_cat').value;
+      document.getElementById('nvSpecEV1').classList.toggle('hidden', cat !== 'ELECTRIC');
+      document.getElementById('nvSpecEV2').classList.toggle('hidden', cat !== 'ELECTRIC');
+      document.getElementById('nvSpecICE1').classList.toggle('hidden', cat !== 'CONVENTIONAL');
+      document.getElementById('nvSpecICE2').classList.toggle('hidden', cat !== 'CONVENTIONAL');
+      const preset = document.getElementById('nv_preset_car');
+      if (preset.value !== 'OTHER') {
+        preset.value = cat === 'ELECTRIC' ? 'VinFast|VF 9 Eco|ELECTRIC' : 'Mazda|CX-5|CONVENTIONAL';
+        document.getElementById('nvManualBrandRow').classList.add('hidden');
+      }
+    }
+
+    function applyCarPreset(prefix) {
+      const val = document.getElementById(prefix + '_preset_car').value;
+      const manualRow = document.getElementById(prefix + 'ManualBrandRow');
+      if (val === 'OTHER') {
+        manualRow.classList.remove('hidden');
+        document.getElementById(prefix + '_model').value = '';
+        document.getElementById(prefix + '_model').focus();
+        return;
+      }
+      manualRow.classList.add('hidden');
+      const [, , cat] = val.split('|');
+      if (prefix === 'reg') {
+        regVehicleCategory = cat;
+        document.getElementById('regTypeEV').classList.toggle('selected', cat === 'ELECTRIC');
+        document.getElementById('regTypeICE').classList.toggle('selected', cat === 'CONVENTIONAL');
+        document.getElementById('regSpecsEV').classList.toggle('hidden', cat !== 'ELECTRIC');
+        document.getElementById('regSpecsICE').classList.toggle('hidden', cat !== 'CONVENTIONAL');
+      } else {
+        document.getElementById('nv_cat').value = cat;
+        document.getElementById('nvSpecEV1').classList.toggle('hidden', cat !== 'ELECTRIC');
+        document.getElementById('nvSpecEV2').classList.toggle('hidden', cat !== 'ELECTRIC');
+        document.getElementById('nvSpecICE1').classList.toggle('hidden', cat !== 'CONVENTIONAL');
+        document.getElementById('nvSpecICE2').classList.toggle('hidden', cat !== 'CONVENTIONAL');
+      }
+    }
+
+    function readBrandModel(prefix) {
+      const presetVal = document.getElementById(prefix + '_preset_car').value;
+      if (presetVal !== 'OTHER') {
+        const [brand, model] = presetVal.split('|');
+        return { brand, model };
+      }
+      return {
+        brand: document.getElementById(prefix + '_brand').value,
+        model: document.getElementById(prefix + '_model').value.trim()
+      };
+    }
+
+    async function quickLogin(email) {
+      clearAllAlerts();
+      document.getElementById('login_email').value = email;
+      document.getElementById('login_pass').value = '123456';
+      await doLogin();
+    }
+
+    async function doLogin() {
+      return runLocked('login', async () => {
+        clearAlert('loginAlert');
+        const email = document.getElementById('login_email').value.trim();
+        const password = document.getElementById('login_pass').value;
+        if (!email || !password) return showAlert('loginAlert', false, 'Vui lòng nhập đầy đủ Email và Mật khẩu.');
+        const resp = await fetch('/api/auth/login', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ email, password })
+        });
+        const data = await resp.json();
+        if (resp.status === 200) {
+          sessionToken = data.token;
+          localStorage.setItem('ev_token', sessionToken);
+          await enterApp();
+        } else {
+          showAlert('loginAlert', false, data.message || 'Đăng nhập thất bại.');
+        }
+      });
+    }
+
+    async function doRegister() {
+      return runLocked('register', async () => {
+        clearAlert('regAlert');
+        const name = document.getElementById('reg_name');
+        const phone = document.getElementById('reg_phone');
+        const nameOk = validateNameInput(name);
+        const phoneOk = validatePhoneInput(phone);
+        if (!nameOk || !phoneOk) return (nameOk ? phone : name).focus();
+        const full_name = document.getElementById('reg_name').value.trim();
+        const phone_number = document.getElementById('reg_phone').value.trim();
+        const email = document.getElementById('reg_email').value.trim();
+        const password = document.getElementById('reg_pass').value;
+        const { brand, model } = readBrandModel('reg');
+        const license_plate = document.getElementById('reg_plate').value.trim().toUpperCase();
+
+        const validEmail = setFieldError(document.getElementById('reg_email'), /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? '' : 'Email không đúng định dạng.');
+        const validPassword = setFieldError(document.getElementById('reg_pass'), password.length >= 6 && !/\s/.test(password) ? '' : 'Mật khẩu tối thiểu 6 ký tự và không chứa khoảng trắng.');
+        if (!validEmail || !validPassword) return;
+        if (!MODEL_RE.test(model)) return showAlert('regAlert', false, 'Vui lòng nhập Dòng xe hợp lệ (VD: VF 8 Plus, CX-5).');
+        if (!setFieldError(document.getElementById('reg_plate'), license_plate && !VN_PLATE_RE.test(license_plate) ? 'Biển số sai định dạng. Ví dụ 51K-668.88.' : '')) return;
+
+        const payload = { full_name, phone_number, email, password, vehicle_category: regVehicleCategory, brand, model, license_plate };
+        if (regVehicleCategory === 'ELECTRIC') {
+          const batt = Number(document.getElementById('reg_batt').value);
+          if (!setFieldError(document.getElementById('reg_batt'), batt >= 10 && batt <= 250 ? '' : 'Dung lượng pin phải từ 10 đến 250 kWh.')) return;
+          payload.battery_capacity_kwh = batt;
+          payload.connector_port_type = document.getElementById('reg_port').value;
+        } else {
+          const cc = Number(document.getElementById('reg_cc').value);
+          if (!setFieldError(document.getElementById('reg_cc'), Number.isInteger(cc) && cc >= 500 && cc <= 8000 ? '' : 'Nhập dung tích xi-lanh từ 500 đến 8.000 cc.')) return;
+          payload.fuel_type = document.getElementById('reg_fuel').value;
+          payload.engine_displacement_cc = cc;
+        }
+
+        const resp = await fetch('/api/auth/register', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (resp.status === 201) {
+          sessionToken = data.token;
+          localStorage.setItem('ev_token', sessionToken);
+          await enterApp();
+        } else {
+          showAlert('regAlert', false, data.rule_violation || data.message || 'Đăng ký thất bại.');
+        }
+      });
+    }
+
+    async function logout() {
+      if (sessionToken) {
+        await fetch('/api/auth/logout', { method: 'POST', headers: authHeaders() }).catch(() => {});
+      }
+      sessionToken = null; currentProfile = null; myVehiclesCache = []; currentStationSlots = []; selectedSlotId = null;
+      myReservationsCache = [];
+      bookingSlotsRequest++;
+      localStorage.removeItem('ev_token');
+      clearAllAlerts();
+      hideBookingResult();
+      document.getElementById('addVehBox').classList.add('hidden');
+      document.getElementById('admStationDetail').classList.add('hidden');
+      document.getElementById('simResult').classList.add('hidden');
+      document.getElementById('simResult').textContent = '';
+      lastSimulation = null;
+      document.getElementById('simPlate').value = '';
+      document.getElementById('opArrivalPlate').value = '';
+      document.getElementById('op_station_sel').replaceChildren();
+      document.querySelector('#tblOpStations tbody').replaceChildren();
+      document.querySelector('#tblOpSlots tbody').replaceChildren();
+      resetSimulationBookings();
+      syncSimulationForm();
+      document.getElementById('login_email').value = '';
+      document.getElementById('login_pass').value = '';
+      const customAmt = document.getElementById('wallet_custom_amount');
+      if (customAmt) customAmt.value = '';
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('btnLogout').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+    }
+
+    // ---------- APP BOOTSTRAP ----------
+    async function enterApp() {
+      clearAllAlerts();
+      selectedSlotId = null;
+      document.getElementById('addVehBox').classList.add('hidden');
+      document.getElementById('admStationDetail').classList.add('hidden');
+
+      const resp = await fetch('/api/me/dashboard', { headers: authHeaders() });
+      if (resp.status !== 200) return logout();
+      const me = await resp.json();
+      currentProfile = me.profile;
+
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      document.getElementById('btnLogout').classList.remove('hidden');
+
+      const roles = [];
+      if (currentProfile.is_system_admin) {
+        roles.push('<span class="badge b-purple">👑 Quản trị Hệ thống</span>');
+      } else {
+        if (currentProfile.is_ev_driver) roles.push('<span class="badge b-green">🚗 Tài xế</span>');
+        if (currentProfile.is_station_operator) roles.push(`<span class="badge b-amber">🛠️ Kỹ thuật viên (${escapeHtml(currentProfile.assigned_zone)})</span>`);
+      }
+      document.getElementById('userPill').innerHTML = `<b>${escapeHtml(currentProfile.full_name)}</b> (${escapeHtml(currentProfile.email)}) ` + roles.join(' ');
+
+      document.getElementById('navDriver').classList.toggle('hidden', !currentProfile.is_ev_driver);
+      document.getElementById('navOperator').classList.toggle('hidden', !currentProfile.is_station_operator && !currentProfile.is_system_admin);
+      document.getElementById('navAdmin').classList.toggle('hidden', !currentProfile.is_system_admin);
+
+      const stRes = await fetch('/api/stations?limit=100').then(r => r.json());
+      allStationsCache = stRes.data || [];
+
+      renderDriverData(me);
+      if (currentProfile.is_ev_driver) {
+        setQuickStart('tomorrow8', false);
+        populateBookingStations();
+      }
+
+      if (currentProfile.is_system_admin) switchAppTab('admin');
+      else if (currentProfile.is_ev_driver) switchAppTab('driver');
+      else if (currentProfile.is_station_operator) switchAppTab('operator');
+    }
+
+    function switchAppTab(tab) {
+      ['driver', 'operator', 'admin'].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('nav' + cap).classList.toggle('active', t === tab);
+        document.getElementById('pane' + cap).classList.toggle('hidden', t !== tab);
+      });
+      if (tab === 'operator') return loadOperatorView();
+      if (tab === 'admin') return loadAdminView();
+    }
+
+    // ---------- DRIVER WORKSPACE ----------
+    async function refreshMe(bookingOptions = {}) {
+      const resp = await fetch('/api/me/dashboard', { headers: authHeaders() });
+      if (resp.status === 200) {
+        renderDriverData(await resp.json());
+        if (currentProfile && currentProfile.is_ev_driver) await loadSlotsForBooking(bookingOptions);
+      }
+    }
+
+    function getSelectedBookingVehicle() {
+      const vid = document.getElementById('bk_vehicle').value;
+      return myVehiclesCache.find(v => v.vehicle_id === vid) || null;
+    }
+
+    function renderDriverData(me) {
+      const p = me.profile;
+      const loy = me.loyalty || {};
+      myVehiclesCache = me.vehicles || [];
+      myReservationsCache = me.reservations || [];
+      document.getElementById('drvWalletVal').textContent = fmtVnd(p.wallet_balance);
+      document.getElementById('drvTierBadge').textContent = 'Hạng ' + (loy.computed_tier || p.membership_tier || 'STANDARD');
+      document.getElementById('vehLimitBadge').textContent = `${myVehiclesCache.length} / 5 xe`;
+
+      const nextTxt = loy.next_tier
+        ? `Còn thiếu <b>${fmtVnd(loy.next_tier_remaining_vnd)}</b> chi tiêu PAID để lên hạng <b>${escapeHtml(loy.next_tier)}</b>.`
+        : 'Bạn đã đạt hạng cao nhất <b>PLATINUM</b>!';
+      document.getElementById('drvLoyaltyBox').innerHTML =
+        `🏆 Tổng thực chi: <b>${fmtVnd(loy.paid_spend_vnd || 0)}</b> (tích <b>${fmtNum(loy.earn_rate_pct || 0.5)}%</b>)<br/>` +
+        `🎁 Điểm thưởng khả dụng: <b>${fmtNum(loy.available_points || 0)} điểm</b> (= <b>${fmtVnd(loy.available_discount_vnd || 0)}</b> trừ trực tiếp khi thanh toán)<br/>${nextTxt}`;
+      document.getElementById('lblUsePts').textContent = fmtVnd(loy.available_discount_vnd || 0);
+
+      document.querySelector('#tblMyVehicles tbody').innerHTML = myVehiclesCache.map(v => {
+        const spec = v.vehicle_category === 'ELECTRIC'
+          ? `${fmtNum(v.battery_capacity_kwh)} kWh (${escapeHtml(v.connector_port_type)})`
+          : `${escapeHtml(v.fuel_type)} (${fmtNum(v.engine_displacement_cc)} cc)`;
+        const badge = v.vehicle_category === 'ELECTRIC' ? '<span class="badge b-blue">⚡ Xe điện</span>' : '<span class="badge b-amber">⛽ Xe xăng</span>';
+        return `<tr><td><b>${escapeHtml(v.license_plate)}</b></td><td>${escapeHtml(v.brand)} ${escapeHtml(v.model)}</td><td>${badge}</td><td>${spec}</td></tr>`;
+      }).join('') || '<tr><td colspan="4">Chưa có phương tiện nào.</td></tr>';
+
+      const vehSel = document.getElementById('bk_vehicle');
+      const prevVid = vehSel.value;
+      vehSel.innerHTML = myVehiclesCache.map(v =>
+        `<option value="${escapeHtml(v.vehicle_id)}">${escapeHtml(v.brand)} ${escapeHtml(v.model)} (${escapeHtml(v.license_plate)}) — ${v.vehicle_category === 'ELECTRIC' ? '⚡ Xe điện' : '⛽ Xe xăng'}</option>`
+      ).join('');
+      if (prevVid && myVehiclesCache.some(v => v.vehicle_id === prevVid)) vehSel.value = prevVid;
+      updateBookingVehicleHint();
+
+      document.querySelector('#tblMyBookings tbody').innerHTML = myReservationsCache.map(r => {
+        const canCancel = r.booking_status === 'CONFIRMED' || r.booking_status === 'PENDING';
+        const btn = canCancel ? `<button class="btn btn-red btn-sm" onclick="cancelMyBooking('${escapeHtml(r.booking_id)}')">✕ Hủy lịch</button>` : '—';
+        return `<tr><td><b>${escapeHtml(r.station_name)}</b><br/><small>Ô ${escapeHtml(r.slot_number)} (${r.slot_type === 'EV_CHARGING' ? '⚡ Sạc EV' : '🅿️ Thường'})</small></td><td>${escapeHtml(r.license_plate)}</td><td><small>${escapeHtml(String(r.scheduled_start).slice(0,16))}<br/>→ ${escapeHtml(String(r.scheduled_end).slice(0,16))}</small></td><td><span class="badge ${escapeHtml(r.booking_status)}">${escapeHtml(r.booking_status)}</span></td><td>${btn}</td></tr>`;
+      }).join('') || '<tr><td colspan="5">Bạn chưa có phiếu đặt chỗ nào.</td></tr>';
+
+      document.querySelector('#tblMyInvoices tbody').innerHTML = (me.invoices || []).map(i => {
+        const payBtns = i.payment_status === 'UNPAID'
+          ? `<button class="btn btn-green btn-sm" onclick="payInvoice('${escapeHtml(i.invoice_id)}','WALLET','myPayAlert')">💳 Ví</button> <button class="btn btn-sm" onclick="payInvoice('${escapeHtml(i.invoice_id)}','VNPAY','myPayAlert')">🏦 VNPAY</button>`
+          : '<span style="color:#059669;font-weight:700;">✓ Đã trả</span>';
+        return `<tr><td><b>${escapeHtml(i.invoice_id)}</b></td><td>${escapeHtml(i.station_name)}<br/><small>${escapeHtml(i.license_plate)}</small></td><td><b>${fmtVnd(i.settled_total)}</b></td><td>${fmtVnd(i.reconciliation_diff)}</td><td><span class="badge ${escapeHtml(i.payment_status)}">${escapeHtml(i.payment_status)}</span></td><td>${payBtns}</td></tr>`;
+      }).join('') || '<tr><td colspan="6">Bạn chưa có hóa đơn nào.</td></tr>';
+    }
+
+    function updateBookingVehicleHint() {
+      const v = getSelectedBookingVehicle();
+      const hint = document.getElementById('bk_vehicle_hint');
+      if (!hint) return;
+      if (v && v.vehicle_category === 'CONVENTIONAL') {
+        hint.innerHTML = `Bước 4: Các ô hợp lệ cho <span class="badge b-amber">⛽ Xe xăng (${escapeHtml(v.license_plate)})</span> — Ô Sạc EV bị khóa không được đặt:`;
+      } else {
+        hint.innerHTML = `Bước 4: Chọn 1 ô trống hợp lệ cho khung giờ đã chọn (<span style="color:#2563eb;">viền xanh = Ô Sạc EV</span>, <span style="color:#64748b;">viền xám = Ô Thường</span>):`;
+      }
+    }
+
+    function onBookingVehicleChange() {
+      clearAlert('bkAlert');
+      updateBookingVehicleHint();
+      if (currentStationSlots.length) {
+        const v = getSelectedBookingVehicle();
+        const eligible = currentStationSlots.find(s => !s.is_booked_conflict && (v?.vehicle_category !== 'CONVENTIONAL' || s.slot_type === 'REGULAR_PARKING'));
+        selectedSlotId = eligible ? eligible.slot_id : null;
+        renderSlotCards(currentStationSlots);
+      }
+    }
+
+    function populateBookingStations() {
+      const sel = document.getElementById('bk_station');
+      const online = allStationsCache.filter(s => s.operational_status === 'ONLINE' && s.total_slots > 0);
+      sel.innerHTML = online.map(s =>
+        `<option value="${escapeHtml(s.station_id)}">${escapeHtml(s.station_name)} — ${escapeHtml(s.district)} (${s.ev_charging_slots || 0} ô EV, ${s.regular_parking_slots || 0} ô thường)</option>`
+      ).join('');
+      loadSlotsForBooking();
+    }
+
+    async function loadSlotsForBooking({ keepAlert = false, preferredSlotId = null } = {}) {
+      const request = ++bookingSlotsRequest;
+      if (!keepAlert) {
+        clearAlert('bkAlert');
+        setFieldError(document.getElementById('bk_end'), '');
+        selectedSlotId = null;
+        currentStationSlots = [];
+        renderSlotCards(currentStationSlots);
+      }
+      const stId = document.getElementById('bk_station').value;
+      if (!stId) return;
+      const start = document.getElementById('bk_start').value;
+      const end = document.getElementById('bk_end').value;
+      const qs = (start && end) ? `?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}` : '';
+      const res = await fetch(`/api/stations/${encodeURIComponent(stId)}/slots${qs}`).then(r => r.json());
+      if (request !== bookingSlotsRequest) return;
+      currentStationSlots = res.data || [];
+      const v = getSelectedBookingVehicle();
+      const eligible = currentStationSlots.find(s => !s.is_booked_conflict && (v?.vehicle_category !== 'CONVENTIONAL' || s.slot_type === 'REGULAR_PARKING'));
+      selectedSlotId = eligible?.slot_id || null;
+      if (currentStationSlots.some(s => s.slot_id === preferredSlotId) && getOwnBookingForSlot(preferredSlotId)) {
+        selectedSlotId = preferredSlotId;
+      }
+      renderSlotCards(currentStationSlots);
+    }
+
+    function getOwnBookingForSlot(slotId) {
+      const timestamp = value => {
+        const iso = String(value ?? '').replace(' ', 'T');
+        return Date.parse(/(?:Z|[+-]\d{2}:\d{2})$/.test(iso) ? iso : `${iso}+07:00`);
+      };
+      const start = timestamp(document.getElementById('bk_start').value);
+      const end = timestamp(document.getElementById('bk_end').value);
+      if (!(start < end)) return null;
+      return myReservationsCache.find(r => r.slot_id === slotId
+        && ['PENDING', 'CONFIRMED', 'CHECKED_IN'].includes(r.booking_status)
+        && timestamp(r.scheduled_start) < end && timestamp(r.scheduled_end) > start);
+    }
+
+    function showBookingConflict(slot) {
+      if (!slot?.is_booked_conflict) return false;
+      const ownBooking = getOwnBookingForSlot(slot.slot_id);
+      if (ownBooking) {
+        showAlert('bkAlert', true, `Bạn đã đặt ô này. Mã phiếu: ${ownBooking.booking_id}`);
+      } else {
+        showAlert('bkAlert', false, 'Ô này đã có lịch đặt trùng trong khung giờ bạn chọn. Vui lòng chọn ô hoặc khung giờ khác.');
+      }
+      return true;
+    }
+
+    function renderSlotCards(slots) {
+      const v = getSelectedBookingVehicle();
+      const isIce = v && v.vehicle_category === 'CONVENTIONAL';
+      document.getElementById('bk_slot_grid').innerHTML = slots.map(sl => {
+        const isEv = sl.slot_type === 'EV_CHARGING';
+        const lockedIce = isIce && isEv;
+        const conflict = !!sl.is_booked_conflict;
+        const ownBooking = conflict ? getOwnBookingForSlot(sl.slot_id) : null;
+        const selCls = sl.slot_id === selectedSlotId ? 'selected' : '';
+        let detail = isEv
+          ? (lockedIce ? `🔒 Khóa (Cấm xe xăng) • ${fmtNum(sl.max_power_kw)} kW` : `⚡ Ô Sạc EV • ${fmtNum(sl.max_power_kw)} kW (${escapeHtml(sl.connector_type)})`)
+          : `🅿️ Ô Thường • ${escapeHtml(sl.size_classification)} ${sl.is_covered ? '(Có mái)' : ''}`;
+        if (ownBooking) detail = `Phiếu ${escapeHtml(ownBooking.booking_id)} • ` + detail;
+        else if (conflict) detail = `⛔ Đã có lịch trùng giờ • ` + detail;
+        const statusBadge = ownBooking ? '<span class="badge b-green">ĐÃ ĐẶT</span>'
+          : conflict ? '<span class="badge b-red">TRÙNG LỊCH</span>'
+          : `<span class="badge ${escapeHtml(sl.ground_sensor_status)}">${escapeHtml(sl.ground_sensor_status)}</span>`;
+        const statusClass = ownBooking ? 'booked-by-you' : conflict ? 'conflict' : '';
+        return `<div class="slot-card ${isEv ? 'ev' : 'reg'} ${lockedIce ? 'locked-ice' : ''} ${statusClass} ${selCls}" onclick="pickSlot('${escapeHtml(sl.slot_id)}', this)">
+          <div class="slot-num"><span>Ô ${escapeHtml(sl.slot_number)} (${escapeHtml(sl.floor_level)})</span>${statusBadge}</div>
+          <div class="slot-meta">${detail}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function pickSlot(slotId, el) {
+      clearAlert('bkAlert');
+      selectedSlotId = slotId;
+      document.querySelectorAll('#bk_slot_grid .slot-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      const v = getSelectedBookingVehicle();
+      const sl = currentStationSlots.find(s => s.slot_id === slotId);
+      if (showBookingConflict(sl)) return;
+      if (v && v.vehicle_category === 'CONVENTIONAL' && sl && sl.slot_type === 'EV_CHARGING') {
+        showAlert('bkAlert', false, 'Xe xăng không được phép đặt ô sạc EV. Vui lòng chọn Ô Thường.');
+      }
+    }
+
+    function setQuickStart(mode, reloadSlots = true) {
+      const now = new Date();
+      let start = new Date(now);
+      if (mode === 'soon') start.setMinutes(start.getMinutes() + 10);
+      else if (mode === 'tomorrow8') { start.setDate(start.getDate() + 1); start.setHours(8, 0, 0, 0); }
+      else if (mode === 'tomorrow14') { start.setDate(start.getDate() + 1); start.setHours(14, 0, 0, 0); }
+      document.getElementById('bk_start').value = toLocalInputVal(start);
+      updateEndFromDuration(reloadSlots);
+    }
+
+    function setDuration(hrs) {
+      selectedDurationHrs = hrs;
+      [1, 2, 3].forEach(h => document.getElementById('dur' + h).classList.toggle('active', h === hrs));
+      updateEndFromDuration(true);
+    }
+
+    function updateEndFromDuration(reloadSlots = false) {
+      const sVal = document.getElementById('bk_start').value;
+      if (!sVal) return;
+      const start = new Date(sVal);
+      start.setHours(start.getHours() + selectedDurationHrs);
+      document.getElementById('bk_end').value = toLocalInputVal(start);
+      if (reloadSlots) loadSlotsForBooking();
+    }
+
+    function hideBookingResult() {
+      document.getElementById('bkResult').classList.add('hidden');
+    }
+
+    function showBookingResult(ok, detail, title = ok ? 'Đặt chỗ thành công' : 'Chưa đặt được chỗ') {
+      const panel = document.getElementById('bkResult');
+      document.getElementById('bkResultTitle').textContent = title;
+      document.getElementById('bkResultDetail').textContent = detail;
+      panel.className = ok ? 'result-ok' : 'result-error';
+      panel.focus();
+    }
+
+    async function submitMyBooking() {
+      return runLocked('book', async () => {
+        if (!selectedSlotId) return showBookingResult(false, 'Hãy chọn một ô còn trống và thử lại.');
+        const slot = currentStationSlots.find(s => s.slot_id === selectedSlotId);
+        if (slot?.is_booked_conflict) {
+          const own = getOwnBookingForSlot(slot.slot_id);
+          clearAlert('bkAlert');
+          if (!own) return showBookingResult(false, `Ô ${slot.slot_number} đã có lịch trùng. Hãy chọn một ô hoặc giờ khác.`);
+          return showBookingResult(true, `Mã phiếu ${own.booking_id} · Ô ${slot.slot_number}`, 'Bạn đã đặt ô này');
+        }
+        const vehicle = getSelectedBookingVehicle();
+        if (!vehicle) return showBookingResult(false, 'Hãy thêm hoặc chọn xe cho lượt đặt này.');
+        const slotId = selectedSlotId;
+        const stationSelect = document.getElementById('bk_station');
+        const stationName = allStationsCache.find(s => s.station_id === stationSelect.value)?.station_name || stationSelect.value;
+        const start = document.getElementById('bk_start');
+        const end = document.getElementById('bk_end');
+        const duration = Date.parse(`${end.value}+07:00`) - Date.parse(`${start.value}+07:00`);
+        const timeError = !(duration > 0) ? 'Giờ kết thúc phải sau giờ bắt đầu.'
+          : duration > 86400000 ? 'Mỗi lượt đặt tối đa 24 giờ.' : '';
+        if (!setFieldError(end, timeError)) return;
+        const payload = { slot_id: slotId, vehicle_id: vehicle.vehicle_id, scheduled_start: start.value, scheduled_end: end.value };
+        const button = document.getElementById('bkSubmit');
+        hideBookingResult();
+        clearAlert('bkAlert');
+        button.disabled = true;
+        button.textContent = 'Đang xác nhận…';
+        const token = sessionToken;
+        try {
+          const resp = await fetch('/api/reservations', {
+            method: 'POST', headers: authHeaders(true), body: JSON.stringify(payload)
+          });
+          const data = await resp.json();
+          if (token !== sessionToken) return;
+          if (resp.status !== 201) {
+            return showBookingResult(false, data.rule_violation || data.message || 'Hãy kiểm tra ô và khung giờ rồi thử lại.');
+          }
+          myReservationsCache.unshift(data.data);
+          const bookedSlot = currentStationSlots.find(s => s.slot_id === slotId);
+          if (bookedSlot && getOwnBookingForSlot(slotId)) {
+            bookedSlot.is_booked_conflict = true;
+            renderSlotCards(currentStationSlots);
+          }
+          showBookingResult(true, `Mã phiếu ${data.data.booking_id} · Xe ${vehicle.license_plate} · ${stationName} · Ô ${slot?.slot_number || slotId} · ${payload.scheduled_start.replace('T', ' ')} → ${payload.scheduled_end.replace('T', ' ')}`);
+          await refreshMe({ keepAlert: true, preferredSlotId: slotId }).catch(() => {});
+        } catch (error) {
+          if (token === sessionToken) showBookingResult(false, 'Mất kết nối. Hãy xem Lịch đặt chỗ của tôi trước khi bấm lại.', 'Chưa nhận được kết quả đặt chỗ');
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Xác nhận đặt chỗ';
+        }
+      });
+    }
+
+    async function cancelMyBooking(bookingId) {
+      return runLocked('cancel_' + bookingId, async () => {
+        const resp = await fetch(`/api/reservations/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST', headers: authHeaders() });
+        const data = await resp.json();
+        showAlert('cancelAlert', resp.status === 200, data.message || data.rule_violation);
+        if (resp.status === 200) refreshMe();
+      });
+    }
+
+    async function topupWallet(amount) {
+      return runLocked('wallet', async () => {
+        clearAlert('walletAlert');
+        const resp = await fetch('/api/wallet/topup', { method: 'POST', headers: authHeaders(true), body: JSON.stringify({ amount }) });
+        const data = await resp.json();
+        showAlert('walletAlert', resp.status === 200, data.message || data.rule_violation);
+        if (resp.status === 200) refreshMe();
+      });
+    }
+
+    async function topupCustomWallet() {
+      clearAlert('walletAlert');
+      const raw = document.getElementById('wallet_custom_amount').value.replace(/[^0-9]/g, '');
+      if (!raw) return showAlert('walletAlert', false, 'Vui lòng nhập số tiền muốn nạp.');
+      const amount = Number(raw);
+      if (!Number.isInteger(amount) || amount < 10000 || amount > 50000000) return showAlert('walletAlert', false, 'Số tiền nạp phải từ 10.000 đ đến 50.000.000 đ.');
+      if (amount % 1000 !== 0) return showAlert('walletAlert', false, 'Số tiền nạp phải là bội số của 1.000 đ.');
+      await topupWallet(amount);
+      document.getElementById('wallet_custom_amount').value = '';
+    }
+
+    async function addMyVehicle() {
+      return runLocked('addveh', async () => {
+        clearAlert('vehAlert');
+        const vehicle_category = document.getElementById('nv_cat').value;
+        const license_plate = document.getElementById('nv_plate').value.trim().toUpperCase();
+        const { brand, model } = readBrandModel('nv');
+        if (!MODEL_RE.test(model)) return showAlert('vehAlert', false, 'Vui lòng nhập Dòng xe hợp lệ.');
+        if (!setFieldError(document.getElementById('nv_plate'), VN_PLATE_RE.test(license_plate) ? '' : 'Biển số sai định dạng. Ví dụ 51K-123.99.')) return;
+
+        const payload = { vehicle_category, license_plate, brand, model };
+        if (vehicle_category === 'ELECTRIC') {
+          const batt = Number(document.getElementById('nv_batt').value);
+          if (!setFieldError(document.getElementById('nv_batt'), batt >= 10 && batt <= 250 ? '' : 'Dung lượng pin phải từ 10 đến 250 kWh.')) return;
+          payload.battery_capacity_kwh = batt;
+          payload.connector_port_type = document.getElementById('nv_port').value;
+        } else {
+          const cc = Number(document.getElementById('nv_cc').value);
+          if (!setFieldError(document.getElementById('nv_cc'), Number.isInteger(cc) && cc >= 500 && cc <= 8000 ? '' : 'Nhập dung tích xi-lanh từ 500 đến 8.000 cc.')) return;
+          payload.fuel_type = document.getElementById('nv_fuel').value;
+          payload.engine_displacement_cc = cc;
+        }
+
+        const resp = await fetch('/api/vehicles', { method: 'POST', headers: authHeaders(true), body: JSON.stringify(payload) });
+        const data = await resp.json();
+        showAlert('vehAlert', resp.status === 201, data.message || data.rule_violation);
+        if (resp.status === 201) {
+          document.getElementById('nv_plate').value = '';
+          refreshMe();
+        }
+      });
+    }
+
+    async function payInvoice(invoiceId, gateway, alertId) {
+      return runLocked('pay_' + invoiceId, async () => {
+        const use_points = document.getElementById('chkUsePoints')?.checked || false;
+        const resp = await fetch(`/api/invoices/${encodeURIComponent(invoiceId)}/pay`, {
+          method: 'POST', headers: authHeaders(true),
+          body: JSON.stringify({ payment_gateway: gateway, use_points })
+        });
+        const data = await resp.json();
+        if (resp.status === 200) {
+          const ptsTxt = data.points_used > 0 ? ` | Giảm ${fmtVnd(data.points_discount_vnd)} (${data.points_used} điểm)` : '';
+          const bal = data.remaining_wallet_balance !== null && data.remaining_wallet_balance !== undefined
+            ? ` | Ví còn: ${fmtVnd(data.remaining_wallet_balance)}` : '';
+          showAlert(alertId, true, `Thanh toán ${data.invoice_id} (${fmtVnd(data.settled_total)} qua ${data.payment_gateway})${ptsTxt}${bal} | Hạng: ${data.new_membership_tier}`);
+          refreshMe();
+        } else {
+          showAlert(alertId, false, data.rule_violation || data.message);
+        }
+      });
+    }
+
+    // ---------- OPERATOR WORKSPACE ----------
+    async function confirmStationDowntime(stationId, newStatus) {
+      if (newStatus !== 'MAINTENANCE' && newStatus !== 'OFFLINE') return true;
+      const imp = await fetch(`/api/stations/${encodeURIComponent(stationId)}/impact`, { headers: authHeaders() }).then(r => r.json());
+      if (imp.status === 'success' && (imp.occupied_slots > 0 || imp.upcoming_bookings > 0 || imp.active_sessions > 0)) {
+        const lbl = newStatus === 'MAINTENANCE' ? 'Bảo trì (MAINTENANCE)' : 'Ngừng hoạt động (OFFLINE)';
+        return window.confirm(
+          `⚠️ CẢNH BÁO TRẠM ${stationId}:\n` +
+          `• Ô đang có xe (OCCUPIED): ${imp.occupied_slots}\n` +
+          `• Lịch đặt trước đang hiệu lực: ${imp.upcoming_bookings}\n\n` +
+          `Chuyển sang ${lbl} sẽ ngừng nhận đặt chỗ mới. Bạn có chắc chắn muốn tiếp tục?`
+        );
+      }
+      return true;
+    }
+
+    async function loadOperatorView() {
+      const token = sessionToken;
+      const stRes = await fetch('/api/stations?scope=operator&limit=100', { headers: authHeaders() }).then(r => r.json());
+      if (token !== sessionToken) return;
+      const stations = stRes.data || [];
+      document.getElementById('op_st_total').textContent = `${stations.length} trạm`;
+      document.querySelector('#tblOpStations tbody').innerHTML = stations.map(s => `
+        <tr>
+          <td><b>${escapeHtml(s.station_id)}</b></td><td>${escapeHtml(s.station_name)}</td><td>${escapeHtml(s.district)}</td><td><b>${fmtNum(s.total_slots)}</b></td>
+          <td><span class="badge ${escapeHtml(s.operational_status)}">${escapeHtml(s.operational_status)}</span></td>
+          <td>
+            <button class="btn btn-green btn-sm" onclick="setStationStatus('${escapeHtml(s.station_id)}','ONLINE')">Bật ONLINE</button>
+            <button class="btn btn-amber btn-sm" onclick="setStationStatus('${escapeHtml(s.station_id)}','MAINTENANCE')">Bảo trì</button>
+            <button class="btn btn-outline btn-sm" onclick="setStationStatus('${escapeHtml(s.station_id)}','OFFLINE')">Tắt OFFLINE</button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="6">Không tìm thấy trạm trong khu vực phụ trách.</td></tr>';
+      const sel = document.getElementById('op_station_sel');
+      const previous = sel.value;
+      sel.innerHTML = stations.filter(s => s.total_slots > 0).map(s =>
+        `<option value="${escapeHtml(s.station_id)}">${escapeHtml(s.station_id)} — ${escapeHtml(s.station_name)} (${s.total_slots} ô)</option>`
+      ).join('');
+      if (Array.from(sel.options).some(option => option.value === previous)) sel.value = previous;
+      await loadOpSlots();
+    }
+
+    async function setStationStatus(stationId, status) {
+      if (!(await confirmStationDowntime(stationId, status))) return;
+      const resp = await fetch(`/api/stations/${encodeURIComponent(stationId)}/status`, {
+        method: 'POST', headers: authHeaders(true),
+        body: JSON.stringify({ operational_status: status })
+      });
+      const data = await resp.json();
+      showAlert('opStationAlert', resp.status === 200, data.message || data.rule_violation);
+      loadOperatorView();
+    }
+
+    async function loadOpSlots() {
+      const select = document.getElementById('op_station_sel');
+      const stId = select.value;
+      const token = sessionToken;
+      if (!stId) {
+        document.querySelector('#tblOpSlots tbody').textContent = '';
+        return;
+      }
+      const res = await fetch(`/api/stations/${encodeURIComponent(stId)}/slots`).then(r => r.json());
+      if (token !== sessionToken || stId !== select.value) return;
+      document.querySelector('#tblOpSlots tbody').innerHTML = (res.data || []).map(sl => `
+        <tr>
+          <td><b>${escapeHtml(sl.slot_number)}</b> (${escapeHtml(sl.slot_id)})</td><td>${escapeHtml(sl.floor_level)}</td>
+          <td>${sl.slot_type === 'EV_CHARGING' ? '⚡ EV_CHARGING' : '🅿️ REGULAR'}</td>
+          <td><span class="badge ${escapeHtml(sl.ground_sensor_status)}">${escapeHtml(sl.ground_sensor_status)}</span></td>
+          <td>
+            <button class="btn btn-green btn-sm" onclick="setSlotSensor('${escapeHtml(sl.slot_id)}','FREE')">Xe ra</button>
+            <button class="btn btn-amber btn-sm" onclick="setSlotSensor('${escapeHtml(sl.slot_id)}','OCCUPIED')">Xe vào</button>
+            <button class="btn btn-red btn-sm" onclick="setSlotSensor('${escapeHtml(sl.slot_id)}','SENSOR_FAULT')">Báo lỗi cảm biến</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    async function setSlotSensor(slotId, status) {
+      const plate = document.getElementById('opArrivalPlate');
+      if (status === 'OCCUPIED' && !setFieldError(plate, plate.value.length >= 5 ? '' : 'Nhập biển số xe trước khi ghi nhận xe vào.')) {
+        plate.focus();
+        return;
+      }
+      const resp = await fetch(`/api/slots/${encodeURIComponent(slotId)}/sensor`, {
+        method: 'POST', headers: authHeaders(true),
+        body: JSON.stringify({ ground_sensor_status: status, license_plate: status === 'OCCUPIED' ? plate.value : undefined })
+      });
+      const data = await resp.json();
+      showAlert('opSlotAlert', resp.status === 200, data.message || data.rule_violation);
+      loadOpSlots();
+    }
+
+    const simulationPresets = {
+      parking:  { time: '15:00', before: 60, charge: 0, hold: 0, after: 0 },
+      charging: { time: '16:45', before: 0, charge: 30, hold: 0, after: 0 },
+      idle:     { time: '17:30', before: 5, charge: 30, hold: 25, after: 5 }
+    };
+    let lastSimulation = null;
+    let simulationBookingLookup = null;
+
+    function resetSimulationBookings() {
+      simulationBookingLookup?.abort();
+      simulationBookingLookup = null;
+      const booking = document.getElementById('simBooking');
+      booking.replaceChildren();
+      booking.disabled = true;
+      document.getElementById('simBookingField').classList.add('hidden');
+      document.getElementById('simBookingStatus').textContent = document.getElementById('simPlate').value.trim()
+        ? 'Bấm Tìm phiếu để xem lịch đỗ.' : 'Bỏ trống để tạo phiếu mẫu.';
+      syncSimulationForm();
+    }
+
+    async function findSimulationBookings() {
+      resetSimulationBookings();
+      const plate = document.getElementById('simPlate').value.trim();
+      const status = document.getElementById('simBookingStatus');
+      if (!plate) {
+        status.textContent = 'Nhập biển số để tìm phiếu, hoặc để trống để tạo phiếu mẫu.';
+        return;
+      }
+      const lookup = new AbortController();
+      simulationBookingLookup = lookup;
+      status.textContent = 'Đang tìm phiếu…';
+      try {
+        const response = await fetch(`/api/simulations/bookings?plate=${encodeURIComponent(plate)}`, {
+          headers: authHeaders(), signal: lookup.signal
+        });
+        const payload = await response.json();
+        if (simulationBookingLookup !== lookup) return;
+        if (!response.ok) {
+          status.textContent = payload.message || 'Không thể tìm phiếu. Hãy thử lại.';
+          return;
+        }
+        const bookings = payload.data;
+        if (!bookings.length) {
+          status.textContent = 'Không tìm thấy phiếu còn hiệu lực trong khu vực bạn vận hành.';
+          return;
+        }
+        const booking = document.getElementById('simBooking');
+        const time = value => value.slice(0, 16).replace('T', ' ');
+        booking.add(new Option('Chọn lịch đỗ', ''));
+        for (const row of bookings) {
+          const label = `${row.license_plate} · ${row.station_name} · Ô ${row.slot_number} · ${time(row.scheduled_start)} → ${time(row.scheduled_end)}`;
+          const option = new Option(label, row.booking_id);
+          option.dataset.minutes = (Date.parse(row.scheduled_end) - Date.parse(row.scheduled_start)) / 60000;
+          booking.add(option);
+        }
+        if (bookings.length === 1) booking.selectedIndex = 1;
+        booking.disabled = false;
+        document.getElementById('simBookingField').classList.remove('hidden');
+        status.textContent = bookings.length === 1 ? '' : 'Có nhiều phiếu. Hãy chọn đúng lịch đỗ.';
+      } catch (error) {
+        if (simulationBookingLookup === lookup) status.textContent = 'Không thể tìm phiếu. Hãy thử lại.';
+      } finally {
+        if (simulationBookingLookup === lookup) {
+          simulationBookingLookup = null;
+          syncSimulationForm();
+        }
+      }
+    }
+
+    function applySimulationPreset() {
+      const preset = simulationPresets[document.getElementById('simScenario').value];
+      const localDay = new Date(Date.now() + 7 * 3600000);
+      do { localDay.setUTCDate(localDay.getUTCDate() + 1); }
+      while (localDay.getUTCDay() === 0 || localDay.getUTCDay() === 6);
+      const start = document.getElementById('simStart');
+      const day = start.value.slice(0, 10) || localDay.toISOString().slice(0, 10);
+      start.value = `${day}T${preset.time}`;
+      document.getElementById('simBefore').value = preset.before;
+      document.getElementById('simCharge').value = preset.charge;
+      document.getElementById('simHold').value = preset.hold;
+      document.getElementById('simAfter').value = preset.after;
+      document.getElementById('simFull').checked = false;
+      clearAlert('simAlert');
+      syncSimulationForm();
+    }
+
+    function syncSimulationForm() {
+      const hasPlate = Boolean(document.getElementById('simPlate').value.trim());
+      const start = document.getElementById('simStart');
+      start.disabled = hasPlate;
+      document.getElementById('simStartField').classList.toggle('hidden', hasPlate);
+      const onlyParking = document.getElementById('simScenario').value === 'parking';
+      const charging = Number(document.getElementById('simCharge').value);
+      const hasCharge = !onlyParking && charging > 0;
+      for (const id of ['simCharge', 'simExtra']) document.getElementById(id).disabled = onlyParking;
+      for (const id of ['simHold', 'simAfter', 'simFull']) document.getElementById(id).disabled = !hasCharge;
+      document.getElementById('simBeforeLabel').textContent = onlyParking ? 'Thời gian đỗ (phút)' : 'Đỗ trước khi sạc (phút)';
+      document.getElementById('simEstimate').textContent = hasCharge ?
+        `Công suất mô phỏng 12 kW · ${fmtNum(charging * 12 / 60)} kWh dự kiến` : '';
+      const times = ['simBefore', 'simCharge', 'simHold', 'simAfter'].map(id => document.getElementById(id)).filter(el => !el.disabled);
+      const duration = times.reduce((sum, field) => sum + Number(field.value), 0);
+      const booking = document.getElementById('simBooking');
+      const maxMinutes = Number(booking.selectedOptions[0]?.dataset.minutes);
+      const status = document.getElementById('simDurationStatus');
+      const invalidTimes = times.some(el => !el.validity.valid);
+      let issue = '';
+      if (hasPlate && !booking.value) issue = 'Hãy tìm và chọn lịch đỗ trước khi chạy.';
+      else if (invalidTimes) issue = 'Mỗi thời lượng phải là số nguyên từ 0 đến 1.440 phút.';
+      else if (!onlyParking && !hasCharge) issue = 'Nhập thời lượng sạc lớn hơn 0 phút.';
+      else if (duration < 1 || duration > 1440) issue = 'Tổng thời lượng phải từ 1 đến 1.440 phút.';
+      else if (hasPlate && duration > maxMinutes) issue = `Cần giảm ${fmtNum(duration - maxMinutes)} phút để vừa lịch đặt.`;
+      else if (!hasPlate && !start.value) issue = 'Chọn ngày giờ của phiếu mẫu.';
+      const summary = hasPlate && booking.value ? `Mô phỏng ${fmtNum(duration)} / ${fmtNum(maxMinutes)} phút.` : `Tổng mô phỏng ${fmtNum(duration)} phút.`;
+      status.textContent = `${summary} ${issue}`.trim();
+      status.classList.toggle('field-error', Boolean(issue));
+      const button = document.getElementById('simSubmit');
+      button.disabled = Boolean(issue || button.dataset.running);
+      return !issue;
+    }
+
+    function addSimulationMinutes() {
+      const input = document.getElementById('simCharge');
+      input.value = Math.min(1440, Number(input.value) + 15);
+      syncSimulationForm();
+    }
+
+    function renderSimulationReceipt(data) {
+      const time = value => escapeHtml(String(value).slice(0, 16).replace('T', ' '));
+      const paymentLabel = { UNPAID: 'Chưa thanh toán', PAID: 'Đã thanh toán', REFUNDED: 'Đã hoàn tiền', FAILED: 'Thanh toán thất bại' };
+      const events = [['Check-in', data.entry_time], ['Bắt đầu sạc', data.charging_started_at],
+        ['Ngừng sạc', data.charging_completed_at], ['Rút súng', data.plug_disconnected_at], ['Xe rời ô', data.exit_time]];
+      const fees = [['Tiền đỗ', data.parking_charge], ['Tiền sạc', data.energy_charge],
+        ['Phạt rút súng muộn', data.idle_penalty_charge], ['VAT', data.vat_amount]];
+      const segments = data.segments.map(row => `<tr><td>${escapeHtml(row.tariff_id)}</td><td>${time(row.period_start)} – ${time(row.period_end)}</td>
+        <td>${fmtNum(row.energy_kwh)}</td><td>${fmtVnd(row.rate_per_kwh)}</td><td>${fmtVnd(row.amount)}</td></tr>`).join('');
+      const result = document.getElementById('simResult');
+      result.innerHTML = `<h3>Hóa đơn ${escapeHtml(data.invoice_id)}</h3>
+        <p>${escapeHtml(data.station_name)} · Ô ${escapeHtml(data.slot_number)} · Xe ${escapeHtml(data.license_plate)}<br>
+          Phiếu ${escapeHtml(data.booking_id)} · Phiên đỗ ${escapeHtml(data.parking_session_id)} · ${escapeHtml(paymentLabel[data.payment_status] || data.payment_status)}</p>
+        <div class="grid-2">
+          <div><h4>Mốc mô phỏng</h4><ul>${events.filter(([, at]) => at).map(([name, at]) => `<li>${name} · ${time(at)}</li>`).join('')}</ul>
+            ${data.charging_session_id ? `<p>${fmtNum(data.charging_minutes)} phút sạc · ${fmtNum(data.energy_kwh)} kWh · Ân hạn ${fmtNum(data.grace_minutes)} phút</p>` : ''}</div>
+          <div><h4>Chi phí</h4><div class="table-scroll"><table><tbody>
+            ${fees.map(([name, amount]) => `<tr><td>${name}</td><td>${fmtVnd(amount)}</td></tr>`).join('')}
+            <tr><th scope="row">Tổng hóa đơn</th><td><strong>${fmtVnd(data.settled_total)}</strong></td></tr>
+          </tbody></table></div></div>
+        </div>
+        ${segments ? `<h4>Điện năng theo khung giá</h4><div class="table-scroll"><table><thead><tr>
+          <th>Biểu giá</th><th>Khung giờ</th><th>kWh</th><th>Đơn giá/kWh</th><th>Thành tiền</th>
+        </tr></thead><tbody>${segments}</tbody></table></div>` : ''}`;
+      result.classList.remove('hidden');
+    }
+
+    async function runChargingSimulation() {
+      return runLocked('chargingSimulation', async () => {
+        if (!syncSimulationForm()) return;
+        const number = id => Number(document.getElementById(id).value);
+        const booking = document.getElementById('simBooking').value;
+        if (document.getElementById('simPlate').value.trim() && !booking) {
+          return showAlert('simAlert', false, 'Hãy tìm và chọn lịch đỗ của biển số đã nhập.');
+        }
+        const charging = document.getElementById('simCharge').disabled ? 0 : number('simCharge');
+        if (document.getElementById('simScenario').value !== 'parking' && !charging) {
+          return showAlert('simAlert', false, 'Nhập thời gian sạc lớn hơn 0 phút.');
+        }
+        const values = {
+          booking_id: booking, start_at: booking ? undefined : document.getElementById('simStart').value,
+          parking_before: number('simBefore'), charging,
+          plug_hold: charging ? number('simHold') : 0, parking_after: charging ? number('simAfter') : 0,
+          full_charge: Boolean(charging && document.getElementById('simFull').checked)
+        };
+        const signature = JSON.stringify(values);
+        if (lastSimulation?.signature !== signature) {
+          const runId = Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => byte.toString(16).padStart(2, '0')).join('');
+          lastSimulation = { signature, runId };
+        }
+        const button = document.getElementById('simSubmit');
+        const tokenAtStart = sessionToken;
+        button.dataset.running = 'true';
+        button.disabled = true;
+        clearAlert('simAlert');
+        document.getElementById('simResult').classList.add('hidden');
+        try {
+          const response = await fetch('/api/simulations', { method: 'POST', headers: authHeaders(true),
+            body: JSON.stringify({ ...values, run_id: lastSimulation.runId }) });
+          const payload = await response.json();
+          if (sessionToken !== tokenAtStart) return;
+          if (response.ok) {
+            renderSimulationReceipt(payload.data);
+            showAlert('simAlert', true, response.status === 201 ? 'Đã ghi phiên và phát hành hóa đơn.' : 'Đã tải lại hóa đơn của lượt mô phỏng này.');
+          } else {
+            showAlert('simAlert', false, payload.rule_violation || payload.message || 'Mô phỏng thất bại.');
+          }
+        } catch (error) {
+          if (sessionToken === tokenAtStart) showAlert('simAlert', false, 'Lỗi kết nối. Bấm lại với cùng dữ liệu để lấy kết quả.');
+        } finally {
+          delete button.dataset.running;
+          syncSimulationForm();
+        }
+      });
+    }
+
+    // ---------- ADMIN WORKSPACE ----------
+    async function loadAdminView() {
+      const [statRes, tarRes, stRes] = await Promise.all([
+        fetch('/api/stats', { headers: authHeaders() }).then(r => r.json()),
+        fetch('/api/tariffs?limit=60', { headers: authHeaders() }).then(r => r.json()),
+        fetch('/api/stations?limit=100').then(r => r.json())
+      ]);
+      if (statRes.status === 'success') {
+        document.getElementById('kpi_records').textContent = fmtNum(statRes.total_synthetic_records);
+        document.getElementById('kpi_stations').textContent = `${fmtNum(statRes.business_kpis.active_stations_online)} / ${fmtNum(statRes.table_breakdown.charging_stations)}`;
+        document.getElementById('kpi_energy').textContent = `${fmtNum(statRes.business_kpis.total_energy_delivered_kwh)} kWh`;
+        document.getElementById('kpi_revenue').textContent = `${fmtNum(statRes.business_kpis.total_settled_revenue_vnd / 1e6)} Tr đ`;
+        document.getElementById('kpi_updated_at').textContent = new Date().toLocaleTimeString('vi-VN');
+      }
+      allStationsCache = stRes.data || [];
+      populateAdminDistrictFilter();
+      filterAdminStations();
+
+      const ntSel = document.getElementById('nt_station');
+      if (ntSel) {
+        const prevNt = ntSel.value;
+        ntSel.innerHTML = allStationsCache.map(s => `<option value="${escapeHtml(s.station_id)}">${escapeHtml(s.station_id)} — ${escapeHtml(s.station_name)}</option>`).join('');
+        if (prevNt) ntSel.value = prevNt;
+      }
+
+      document.querySelector('#tblAdminTariffs tbody').innerHTML = (tarRes.data || []).map(t =>
+        `<tr><td><b>${escapeHtml(t.tariff_id)}</b></td><td>${escapeHtml(t.station_id)}</td><td>${escapeHtml(t.day_type)}</td><td><small>${escapeHtml(t.time_block_type)}</small></td><td>${escapeHtml(t.start_hour)}–${escapeHtml(t.end_hour)}</td><td><small>${escapeHtml(t.effective_from)} → ${escapeHtml(t.effective_to)}</small></td><td><b>${fmtVnd(t.rate_per_kwh)}</b></td><td>${fmtVnd(t.idle_penalty_per_min)}/p</td><td>${fmtNum(t.grace_period_minutes)}p</td><td><span class="badge ${t.is_locked_immutable ? 'b-green' : 'b-amber'}">${t.is_locked_immutable ? 'LOCKED (BR39)' : 'OPEN'}</span></td></tr>`
+      ).join('');
+      loadAdminInvoices();
+      runSelectedQuery();
+    }
+
+    async function createNewTariff() {
+      return runLocked('addtariff', async () => {
+        clearAlert('ntAlert');
+        const start = document.getElementById('nt_start');
+        const end = document.getElementById('nt_end');
+        const from = document.getElementById('nt_from');
+        const to = document.getElementById('nt_to');
+        const normalizeTime = value => value.trim().length === 5 ? `${value.trim()}:00` : value.trim();
+        const startHour = normalizeTime(start.value);
+        const endHour = normalizeTime(end.value);
+        const clockPattern = /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
+        const validStart = setFieldError(start, clockPattern.test(startHour) ? '' : 'Nhập giờ theo mẫu 06:00.');
+        const validTime = setFieldError(end, (clockPattern.test(endHour) || endHour === '24:00:00') && startHour < endHour ? '' : 'Nhập giờ kết thúc sau giờ bắt đầu.');
+        const validDates = setFieldError(to, from.value && to.value && from.value <= to.value ? '' : 'Ngày kết thúc phải từ ngày bắt đầu trở đi.');
+        const validRates = ['nt_kwh', 'nt_park', 'nt_idle', 'nt_grace'].map(id => {
+          const field = document.getElementById(id);
+          const value = Number(field.value);
+          const valid = field.value && Number.isFinite(value) && value >= 0 && (id !== 'nt_grace' || Number.isInteger(value));
+          return setFieldError(field, valid ? '' : id === 'nt_grace' ? 'Nhập số phút nguyên không âm.' : 'Nhập mức phí không âm.');
+        }).every(Boolean);
+        if (!validStart || !validTime || !validDates || !validRates) return;
+        const payload = {
+          station_id: document.getElementById('nt_station').value,
+          day_type: document.getElementById('nt_day').value,
+          time_block_type: document.getElementById('nt_block').value,
+          start_hour: startHour,
+          end_hour: endHour,
+          rate_per_kwh: Number(document.getElementById('nt_kwh').value),
+          pure_parking_rate_per_hour: Number(document.getElementById('nt_park').value),
+          idle_penalty_per_min: Number(document.getElementById('nt_idle').value),
+          grace_period_minutes: Number(document.getElementById('nt_grace').value),
+          effective_from: document.getElementById('nt_from').value,
+          effective_to: document.getElementById('nt_to').value
+        };
+        const resp = await fetch('/api/tariffs', { method: 'POST', headers: authHeaders(true), body: JSON.stringify(payload) });
+        const data = await resp.json();
+        showAlert('ntAlert', resp.status === 201, data.message || data.rule_violation);
+        if (resp.status === 201) loadAdminView();
+      });
+    }
+
+    function populateAdminDistrictFilter() {
+      const sel = document.getElementById('adm_st_district');
+      const prev = sel.value;
+      const districts = [...new Set(allStationsCache.map(s => s.district).filter(Boolean))].sort();
+      sel.innerHTML = '<option value="">Tất cả Quận / Khu vực</option>' + districts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      if (prev && districts.includes(prev)) sel.value = prev;
+    }
+
+    function filterAdminStations() {
+      const q = (document.getElementById('adm_st_search').value || '').trim().toLowerCase();
+      const dist = document.getElementById('adm_st_district').value;
+      const st = document.getElementById('adm_st_status').value;
+      const filtered = allStationsCache.filter(s => {
+        if (dist && s.district !== dist) return false;
+        if (st && s.operational_status !== st) return false;
+        if (q && !`${s.station_id} ${s.station_name} ${s.street_address} ${s.district}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById('adm_st_count').textContent = `${filtered.length} / ${allStationsCache.length} trạm`;
+      document.querySelector('#tblAdminStations tbody').innerHTML = filtered.map(s => `
+        <tr style="cursor:pointer;${s.station_id === currentAdminStationId ? 'background:#eff6ff;' : ''}" onclick="inspectAdminStation('${escapeHtml(s.station_id)}')">
+          <td><b>${escapeHtml(s.station_id)}</b></td>
+          <td><b>${escapeHtml(s.station_name)}</b><br/><small style="color:#475569;">${escapeHtml(s.street_address || '')}</small></td>
+          <td>${escapeHtml(s.district || '')}</td>
+          <td>⚡ ${fmtNum(s.ev_charging_slots || 0)} EV / 🅿️ ${fmtNum(s.regular_parking_slots || 0)} Thường</td>
+          <td><span class="badge ${escapeHtml(s.operational_status)}">${escapeHtml(s.operational_status)}</span></td>
+          <td><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();inspectAdminStation('${escapeHtml(s.station_id)}')">🔍 Chi tiết</button></td>
+        </tr>`).join('') || '<tr><td colspan="6">Không tìm thấy trạm nào phù hợp.</td></tr>';
+    }
+
+    async function inspectAdminStation(stationId) {
+      currentAdminStationId = stationId;
+      clearAlert('admStationAlert');
+      filterAdminStations();
+      const res = await fetch(`/api/stations/${encodeURIComponent(stationId)}/detail`, { headers: authHeaders() }).then(r => r.json());
+      if (res.status !== 'success') return;
+      const s = res.station; const m = res.metrics || {};
+      document.getElementById('admStationDetail').classList.remove('hidden');
+      document.getElementById('adm_dt_title').textContent = `${s.station_id} — ${s.station_name}`;
+      document.getElementById('adm_dt_addr').textContent = `📍 ${s.street_address || ''}, ${s.district || ''}, ${s.city || ''} • Tổng ${s.total_slots} ô (${s.ev_charging_slots || 0} ô EV, ${s.regular_parking_slots || 0} ô thường)`;
+      const badge = document.getElementById('adm_dt_status_badge');
+      badge.className = 'badge ' + s.operational_status;
+      badge.textContent = s.operational_status;
+
+      document.getElementById('adm_dt_sessions').textContent = `${fmtNum(m.total_parking_sessions)} / ${fmtNum(m.total_charging_sessions)}`;
+      document.getElementById('adm_dt_kwh').textContent = `${fmtNum(m.total_energy_kwh)} kWh`;
+      document.getElementById('adm_dt_rev').textContent = fmtVnd(m.paid_revenue_vnd || 0);
+      document.getElementById('adm_dt_sensors').textContent = `${fmtNum(s.free_slots)} / ${fmtNum(s.occupied_slots)} / ${fmtNum(s.fault_slots)}`;
+
+      document.querySelector('#tblAdmDtSlots tbody').innerHTML = (res.slots || []).map(sl => {
+        const info = sl.slot_type === 'EV_CHARGING' ? `⚡ EV • ${fmtNum(sl.max_power_kw)} kW (${escapeHtml(sl.connector_type)})` : `🅿️ Thường • ${escapeHtml(sl.size_classification)}`;
+        return `<tr><td><b>${escapeHtml(sl.slot_number)}</b></td><td>${escapeHtml(sl.floor_level)}</td><td>${info}</td><td><span class="badge ${escapeHtml(sl.ground_sensor_status)}">${escapeHtml(sl.ground_sensor_status)}</span></td></tr>`;
+      }).join('') || '<tr><td colspan="4">Trạm chưa có ô đỗ nào (BR13 chặn bật ONLINE).</td></tr>';
+
+      document.querySelector('#tblAdmDtTariffs tbody').innerHTML = (res.tariffs || []).map(t =>
+        `<tr><td><b>${escapeHtml(t.tariff_id)}</b></td><td>${escapeHtml(t.day_type)}<br/><small>${escapeHtml(t.start_hour)}–${escapeHtml(t.end_hour)}</small></td><td>${fmtVnd(t.rate_per_kwh)}</td><td>${fmtVnd(t.idle_penalty_per_min)}/p</td><td>${fmtNum(t.grace_period_minutes)}p</td><td><span class="badge ${t.is_locked_immutable ? 'b-green' : 'b-amber'}">${t.is_locked_immutable ? 'LOCKED' : 'OPEN'}</span></td></tr>`
+      ).join('') || '<tr><td colspan="6">Chưa có biểu giá ToU.</td></tr>';
+    }
+
+    function closeAdminStationModal() {
+      document.getElementById('admStationDetail').classList.add('hidden');
+      currentAdminStationId = null;
+      filterAdminStations();
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const m = document.getElementById('admStationDetail');
+        if (m && !m.classList.contains('hidden')) closeAdminStationModal();
+      }
+    });
+
+    async function adminSetStationStatus(status) {
+      if (!currentAdminStationId) return;
+      if (!(await confirmStationDowntime(currentAdminStationId, status))) return;
+      const resp = await fetch(`/api/stations/${encodeURIComponent(currentAdminStationId)}/status`, {
+        method: 'POST', headers: authHeaders(true),
+        body: JSON.stringify({ operational_status: status })
+      });
+      const data = await resp.json();
+      showAlert('admStationAlert', resp.status === 200, data.message || data.rule_violation);
+      const stRes = await fetch('/api/stations?limit=100').then(r => r.json());
+      allStationsCache = stRes.data || [];
+      filterAdminStations();
+      if (resp.status === 200) inspectAdminStation(currentAdminStationId);
+    }
+
+    async function loadAdminInvoices() {
+      const st = document.getElementById('adm_inv_filter').value;
+      const url = st ? `/api/invoices?limit=30&status=${encodeURIComponent(st)}` : '/api/invoices?limit=30';
+      const invRes = await fetch(url, { headers: authHeaders() }).then(r => r.json());
+      document.querySelector('#tblAdminInvoices tbody').innerHTML = (invRes.data || []).map(i =>
+        `<tr><td><b>${escapeHtml(i.invoice_id)}</b></td><td>${escapeHtml(i.customer_name)}</td><td>${escapeHtml(i.license_plate)}</td><td><b>${fmtVnd(i.settled_total)}</b></td><td>${fmtVnd(i.reconciliation_diff)}</td><td>${escapeHtml(i.payment_gateway)}</td><td><span class="badge ${escapeHtml(i.payment_status)}">${escapeHtml(i.payment_status)}</span></td></tr>`
+      ).join('');
+    }
+
+    async function runSelectedQuery() {
+      const qid = document.getElementById('q_select').value;
+      const lim = document.getElementById('q_limit').value || 20;
+      const res = await fetch(`/api/queries/${qid}?limit=${lim}`, { headers: authHeaders() }).then(r => r.json());
+      if (res.status === 'success') {
+        document.getElementById('q_student').textContent = res.student;
+        document.getElementById('q_tech').textContent = res.technique;
+        document.getElementById('q_sql').textContent = res.sql;
+        document.getElementById('q_timing').textContent = `⚡ ${fmtNum(res.total_rows)} dòng (top ${fmtNum(res.count)}) — ${fmtNum(res.execution_time_ms)} ms`;
+        const thead = document.querySelector('#tblQueryResult thead');
+        const tbody = document.querySelector('#tblQueryResult tbody');
+        if (res.data.length) {
+          const cols = Object.keys(res.data[0]);
+          thead.innerHTML = '<tr>' + cols.map(c => `<th>${escapeHtml(c)}</th>`).join('') + '</tr>';
+          tbody.innerHTML = res.data.map(r => '<tr>' + cols.map(c => {
+            const val = r[c];
+            if (val === null || val === undefined) return '<td><i>NULL</i></td>';
+            if (typeof val === 'number') return `<td>${fmtNum(val)}</td>`;
+            return `<td>${escapeHtml(val)}</td>`;
+          }).join('') + '</tr>').join('');
+        } else {
+          thead.innerHTML = ''; tbody.innerHTML = '<tr><td>Không có bản ghi nào.</td></tr>';
+        }
+      }
+    }
+
+    // ---------- DEMO MODE & INIT ----------
+    function applyDemoMode(isOn) {
+      document.body.classList.toggle('demo-mode', isOn);
+      const btn = document.getElementById('btnDemoMode');
+      if (btn) {
+        btn.textContent = isOn ? '🎓 Chế độ Bảo vệ: BẬT' : '🎓 Chế độ Bảo vệ: TẮT';
+        btn.classList.toggle('btn-demo-on', isOn);
+      }
+      localStorage.setItem('ev_demo_mode', isOn ? '1' : '0');
+    }
+    function toggleDemoMode() { applyDemoMode(!document.body.classList.contains('demo-mode')); }
+    function togglePw(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁️';
+    }
+
+    initBrandDropdowns();
+    applySimulationPreset();
+    applyDemoMode(localStorage.getItem('ev_demo_mode') === '1');
+    if (sessionToken) enterApp();
+  </script>
+</body>
+</html>
